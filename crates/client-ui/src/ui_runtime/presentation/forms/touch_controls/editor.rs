@@ -783,7 +783,12 @@ impl UiPresentationRuntime {
         let layer = state
             .saved
             .assigned_layer(&id)
-            .map(|name| format!(" [Layer: {name} / {}]", state.saved.layer_mode(name).label()))
+            .map(|name| {
+                format!(
+                    " [Layer: {name} / {}]",
+                    state.saved.layer_mode(name).label()
+                )
+            })
             .unwrap_or_default();
         let label = if sequence.is_empty() {
             format!("{base}{layer} [Next: {next}] [Selected: {selected}]")
