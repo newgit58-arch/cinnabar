@@ -494,6 +494,15 @@ fn touch_mode_allows_keyboard_and_mouse_gameplay_input() {
     app.world_mut()
         .resource_mut::<AccumulatedMouseMotion>()
         .delta = bevy::prelude::Vec2::new(10.0, 5.0);
+    app.world_mut()
+        .resource_mut::<SemanticTouchTargets>()
+        .pulse(semantic_input::TouchContact {
+            contact_id: 5,
+            activity_sequence: 0,
+            position: [0.5, 0.5],
+            delta: [0.0, 0.0],
+            hit_id: Some(semantic_input::touch::JUMP),
+        });
 
     app.update();
 
@@ -506,10 +515,8 @@ fn touch_mode_allows_keyboard_and_mouse_gameplay_input() {
     assert!(snapshot.phases[Action::Attack as usize].held);
     assert_eq!(
         app.world()
-            .resource::<PendingDeviceFrame>()
-            .frame
-            .as_ref()
-            .unwrap()
+            .resource::<SemanticInputRuntime>()
+            .previous
             .keyboard_mouse
             .as_ref()
             .unwrap()
