@@ -855,3 +855,34 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod custom_touch_button_tests {
+    use super::*;
+    use crate::menu::settings_options::SettingId;
+
+    #[test]
+    fn configured_touch_buttons_bind_to_the_selected_gameplay_action() {
+        let mut options = super::super::SettingsOptions::default();
+        assert!(options.set(SettingId::TouchButton1Action.index(), 2));
+        assert!(options.set(SettingId::TouchButton2Action.index(), 8));
+        let controls = options.controls().unwrap();
+        let first = semantic_input::touch::custom_button(0).unwrap();
+        let second = semantic_input::touch::custom_button(1).unwrap();
+        assert!(controls.bindings().iter().any(|binding| {
+            binding.action == Action::Attack
+                && binding.context == InputContext::Gameplay
+                && binding.chord.control == PhysicalControl::TouchControl(first)
+        }));
+        assert!(controls.bindings().iter().any(|binding| {
+            binding.action == Action::Hotbar1
+                && binding.context == InputContext::Gameplay
+                && binding.chord.control == PhysicalControl::TouchControl(second)
+        }));
+        assert!(!controls.bindings().iter().any(|binding| {
+            binding.chord.control == PhysicalControl::TouchControl(
+                semantic_input::touch::custom_button(2).unwrap()
+            )
+        }));
+    }
+}
