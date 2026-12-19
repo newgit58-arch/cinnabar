@@ -35,7 +35,14 @@ pub(super) fn placement_name(buttons: &[TouchButton], name: &str) -> Option<Stri
 }
 
 /// Appends one `cinnabar_touch.mod_button` per presented button at its default placement.
-pub(super) fn append_nodes(controls: &mut Vec<serde_json::Value>, buttons: &[TouchButton]) {
+pub(super) fn append_nodes(
+    controls: &mut Vec<serde_json::Value>,
+    buttons: &[TouchButton],
+    styles: &std::collections::BTreeMap<
+        String,
+        launcher::menu::settings_options::touch_layout::TouchButtonStyle,
+    >,
+) {
     for (slot, button) in buttons.iter().enumerate() {
         let anchor = editor::factory::json_name(button.anchor);
         let right = matches!(
@@ -47,6 +54,11 @@ pub(super) fn append_nodes(controls: &mut Vec<serde_json::Value>, buttons: &[Tou
             Anchor::BottomLeft | Anchor::BottomCenter | Anchor::BottomRight
         );
         // Offsets point inward from anchored edges, as HUD placements do.
+        let style = styles
+            .get(&ui::mod_touch::placement_name(&button.id))
+            .copied()
+            .unwrap_or_default();
+        let color = |rgba: [u8; 4]| rgba.map(|channel| f32::from(channel) / 255.0);
         let offset = [
             if right {
                 -button.offset[0]
@@ -69,6 +81,11 @@ pub(super) fn append_nodes(controls: &mut Vec<serde_json::Value>, buttons: &[Tou
                 // Labels bind as data, so layout expressions never reinterpret their text.
                 "$label_binding": label_binding(slot),
                 "$held_binding": format!("#touch_{SLOT_PREFIX}{slot}_pressed"),
+                "$released_color": color(style.released_color),
+                "$pressed_color": color(style.pressed_color),
+                "$text_color": color(style.text_color),
+                "$pressed_text_color": color(style.pressed_text_color),
+                "$font_scale": f32::from(style.font_size) / 14.0,
             }
         }));
     }
