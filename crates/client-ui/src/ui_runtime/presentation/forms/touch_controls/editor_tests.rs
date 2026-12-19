@@ -770,6 +770,8 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
         [launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities]
     );
     paint(&mut presentation, &runtime, [1280, 720]);
+}
+
 #[test]
 fn touch_editor_can_condition_layer_visibility_on_control_mode() {
     let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
