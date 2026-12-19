@@ -185,21 +185,34 @@ impl UiPresentationRuntime {
                         viewport.0.map(|v| f64::from(v / viewport.1)),
                     );
                     let saved = view.settings_options.touch_layout();
+                    let mut editor_label = button.map_or_else(
+                        || {
+                            custom_button.map_or_else(
+                                || {
+                                    text_box.map_or_else(
+                                        || builtin_label(name).into(),
+                                        |widget| widget.label.clone(),
+                                    )
+                                },
+                                |button| button.label.to_owned(),
+                            )
+                        },
+                        |button| button.label.clone(),
+                    );
+                    let event_summary = self
+                        .screens
+                        .touch
+                        .saved
+                        .button_events(&key)
+                        .iter()
+                        .map(|event| event.label())
+                        .collect::<Vec<_>>()
+                        .join(" → ");
+                    if !event_summary.is_empty() {
+                        editor_label.push_str(&format!(" [Events: {event_summary}]"));
+                    }
                     Some(Card {
-                        editor_label: button.map_or_else(
-                            || {
-                                custom_button.map_or_else(
-                                    || {
-                                        text_box.map_or_else(
-                                            || builtin_label(name).into(),
-                                            |widget| widget.label.clone(),
-                                        )
-                                    },
-                                    |button| button.label.to_owned(),
-                                )
-                            },
-                            |button| button.label.clone(),
-                        ),
+                        editor_label,
                         position: saved.position(&key),
                         scale: saved.scale(&key),
                         id: key,
