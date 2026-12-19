@@ -393,7 +393,9 @@ impl UiPresentationRuntime {
         let mut serial = 1;
         let name = loop {
             let candidate = format!("Layout {serial}");
-            if !state.saved.profile_names().contains(&candidate) { break candidate; }
+            if !state.saved.profile_names().contains(&candidate) {
+                break candidate;
+            }
             serial += 1;
         };
         if state.saved.create_profile(&name) {
@@ -409,7 +411,9 @@ impl UiPresentationRuntime {
             self.create_touch_layout_profile();
             return;
         }
-        let next = state.saved.active_profile()
+        let next = state
+            .saved
+            .active_profile()
             .and_then(|active| names.iter().position(|name| name == active))
             .map_or(0, |index| (index + 1) % names.len());
         if state.saved.switch_profile(&names[next]) {

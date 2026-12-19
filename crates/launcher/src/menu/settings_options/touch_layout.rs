@@ -527,9 +527,7 @@ impl TouchLayout {
                 && profile.layers.len() <= 16
                 && profile.layers.keys().all(|layer| valid_profile_name(layer))
                 && profile.assignments.iter().all(|(control, layer)| {
-                    !control.is_empty()
-                        && control.len() <= 96
-                        && profile.layers.contains_key(layer)
+                    !control.is_empty() && control.len() <= 96 && profile.layers.contains_key(layer)
                 })
         });
         self.layers.retain(|name, _| valid_profile_name(name));
