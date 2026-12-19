@@ -78,14 +78,11 @@ pub(crate) fn collect_raw_input(
     events: Option<Res<bevy::prelude::Messages<bevy::window::WindowEvent>>>,
     mut cursor: bevy::prelude::Local<bevy::ecs::message::MessageCursor<bevy::window::WindowEvent>>,
 ) {
-    let mode = inputs.effective_mode.as_ref().map(|m| m.0);
     let ordered = ordered::collect(&inputs, events.as_deref(), &mut cursor);
     let mut translated = translate_device_frame(inputs);
     if let Some((events, lost)) = ordered {
         translated.frame.window_focus_lost |= lost;
-        if mode != Some(semantic_input::InputMode::Touch) {
-            translated.frame.desktop_events = Some(events);
-        }
+        translated.frame.desktop_events = Some(events);
     }
     let gated = translated.frame.window_focus_lost;
     if gated && !*input_gated {
@@ -248,7 +245,6 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
         effective_mode,
         platform_buttons: _,
     } = inputs;
-    let _mode = effective_mode.as_ref().map(|m| m.0);
     let (_, window, cursor) = window.into_inner();
     let focused = driven.is_some()
         || (window.focused && focus.as_ref().is_none_or(|focus| focus.available()));
@@ -266,7 +262,9 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
         };
     }
 
-    let keyboard_mouse = gates.keyboard_mouse
+    // Keyboard and mouse buttons remain available in touch mode even when there is no
+    // captured desktop cursor. Relative mouse motion still requires cursor capture.
+    let keyboard_mouse = gates.controllers_and_touch
         .then(|| {
             let mut keyboard_keys = keys
                 .get_pressed()
@@ -305,7 +303,11 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
                         .filter_map(|button| mouse_button_code(*button))
                         .collect(),
                 },
-                mouse_motion: mouse_motion.delta.to_array(),
+                mouse_motion: if captured {
+                    mouse_motion.delta.to_array()
+                } else {
+                    [0.0; 2]
+                },
                 modifiers: ModifierChord {
                     shift: sampled_key(KeyCode::ShiftLeft) || sampled_key(KeyCode::ShiftRight),
                     control: sampled_key(KeyCode::ControlLeft)
