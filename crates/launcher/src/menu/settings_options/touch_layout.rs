@@ -316,6 +316,8 @@ struct TouchLayoutProfile {
     button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
     #[serde(default)]
     button_styles: BTreeMap<String, TouchButtonStyle>,
+    #[serde(default)]
+    button_labels: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -344,6 +346,8 @@ pub struct TouchLayout {
     button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     button_styles: BTreeMap<String, TouchButtonStyle>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    button_labels: BTreeMap<String, String>,
 }
 
 /// One control's fixed-point position and, when resized, its fixed-point scale.
@@ -476,6 +480,7 @@ impl TouchLayout {
                 joystick_sensitivity: self.joystick_sensitivity,
                 button_events: self.button_events.clone(),
                 button_styles: self.button_styles.clone(),
+                button_labels: self.button_labels.clone(),
             },
         );
         self.active_profile = Some(name.to_owned());
@@ -500,6 +505,7 @@ impl TouchLayout {
         self.joystick_sensitivity = target.joystick_sensitivity;
         self.button_events = target.button_events;
         self.button_styles = target.button_styles;
+        self.button_labels = target.button_labels;
         self.active_layer = target.active_layer;
         self.active_profile = Some(name.to_owned());
         true
@@ -703,6 +709,28 @@ impl TouchLayout {
         true
     }
 
+    /// Optional authored label override for a button placement.
+    pub fn button_label(&self, control: &str) -> Option<&str> {
+        self.button_labels.get(control).map(String::as_str)
+    }
+
+    /// Sets a button label override; an empty string intentionally hides the label.
+    pub fn set_button_label(&mut self, control: &str, label: &str) -> bool {
+        if control.is_empty()
+            || control.len() > 96
+            || label.len() > 96
+            || label.chars().any(char::is_control)
+        {
+            return false;
+        }
+        if self.button_labels.get(control).is_some_and(|saved| saved == label) {
+            return false;
+        }
+        self.button_labels.insert(control.to_owned(), label.to_owned());
+        self.sync_active_profile();
+        true
+    }
+
     /// Ordered tap actions configured for a placement identity.
     pub fn button_events(&self, control: &str) -> &[TouchButtonEvent] {
         self.button_events.get(control).map_or(&[], Vec::as_slice)
@@ -811,6 +839,7 @@ impl TouchLayout {
                     joystick_sensitivity: self.joystick_sensitivity,
                     button_events: self.button_events.clone(),
                     button_styles: self.button_styles.clone(),
+                    button_labels: self.button_labels.clone(),
                 },
             );
         }
@@ -894,6 +923,12 @@ impl TouchLayout {
         });
         self.button_styles.retain(|control, style| {
             !control.is_empty() && control.len() <= 96 && valid_button_style(*style)
+        });
+        self.button_labels.retain(|control, label| {
+            !control.is_empty()
+                && control.len() <= 96
+                && label.len() <= 96
+                && !label.chars().any(char::is_control)
         });
         self.layers.retain(|name, _| valid_profile_name(name));
         self.layer_modes
@@ -1514,4 +1549,23 @@ mod tests {
         ));
         assert!(!layout.set_button_style("", style));
     }
+    #[test]
+    fn custom_button_labels_persist_per_profile_and_allow_hidden_labels() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.create_profile("Default"));
+        assert!(layout.set_button_label("custom_4", "Inventory"));
+        assert_eq!(layout.button_label("custom_4"), Some("Inventory"));
+        assert!(layout.create_profile("Labeled"));
+        assert!(layout.switch_profile("Default"));
+        assert!(layout.set_button_label("custom_4", "Items"));
+        assert!(layout.switch_profile("Labeled"));
+        assert_eq!(layout.button_label("custom_4"), Some("Inventory"));
+        assert!(layout.set_button_label("custom_4", ""));
+        assert_eq!(layout.button_label("custom_4"), Some(""));
+        assert!(!layout.set_button_label("custom_4", &"x".repeat(97)));
+        let decoded =
+            serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
+        assert_eq!(decoded.button_label("custom_4"), Some(""));
+    }
+
 }
