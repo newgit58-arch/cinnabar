@@ -234,7 +234,8 @@ impl UiPresentationRuntime {
             Some(catalog) => Arc::clone(catalog),
             None => {
                 let catalog = Arc::new(
-                    layout_catalog(&state.mod_buttons, &state.custom_buttons).expect("built-in touch layout parses"),
+                    layout_catalog(&state.mod_buttons, &state.custom_buttons)
+                        .expect("built-in touch layout parses"),
                 );
                 state.catalog = Some(Arc::clone(&catalog));
                 catalog
@@ -295,7 +296,10 @@ impl UiPresentationRuntime {
                 custom_buttons::label_binding(button.slot),
                 Scalar::Text(button.label.into()),
             );
-            let held = state.contacts.iter().any(|contact| contact.hit_id == Some(button.hit_id));
+            let held = state
+                .contacts
+                .iter()
+                .any(|contact| contact.hit_id == Some(button.hit_id));
             data.set_global(
                 custom_buttons::pressed_binding(button.slot),
                 Scalar::Bool(held),
@@ -327,7 +331,10 @@ impl UiPresentationRuntime {
             base_data.set_global("#touch_utilities_open", Scalar::Bool(true));
             // The retained screen keeps the last bound scale, so measure every control at 1.
             let slots = (0..state.mod_buttons.len()).map(mod_buttons::layout_name);
-            let custom_slots = state.custom_buttons.iter().map(|button| custom_buttons::layout_name(button.slot));
+            let custom_slots = state
+                .custom_buttons
+                .iter()
+                .map(|button| custom_buttons::layout_name(button.slot));
             for name in CONTROLS
                 .iter()
                 .map(|(name, _)| (*name).to_owned())
