@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/touch-input-checks.yml"
       - "app/src/semantic_controls/**"
+      - "app/src/semantic_controls.rs"
       - "crates/input/**"
       - "crates/launcher/src/menu/settings_options/**"
       - "crates/client-ui/src/ui_runtime/presentation/forms/touch_controls/**"
