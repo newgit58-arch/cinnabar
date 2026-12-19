@@ -1795,5 +1795,5 @@ mod tests {
             layout.layer_condition("Combat").visibility,
             TouchLayerVisibility::InMenu
         );
-     }
+    }
 }
