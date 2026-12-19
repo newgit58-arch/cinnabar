@@ -426,16 +426,15 @@ impl UiPresentationRuntime {
                     let state = &mut self.screens.touch;
                     let renamed = state.layer_rename_mode
                         && state.saved.rename_active_layer(&state.layer_rename_draft);
-                    let profile_renamed = state.profile_rename_mode
-                        && state
-                            .saved
-                            .active_profile()
-                            .map(str::to_owned)
-                            .is_some_and(|current| {
-                                state
-                                    .saved
-                                    .rename_profile(&current, &state.profile_rename_draft)
-                            });
+                    let profile_renamed =
+                        state.profile_rename_mode
+                            && state.saved.active_profile().map(str::to_owned).is_some_and(
+                                |current| {
+                                    state
+                                        .saved
+                                        .rename_profile(&current, &state.profile_rename_draft)
+                                },
+                            );
                     let label_changed = if state.button_label_edit_mode {
                         state
                             .editor

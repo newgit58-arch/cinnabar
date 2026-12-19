@@ -2075,6 +2075,4 @@ mod tests {
         assert!(layout.switch_profile("PvP"));
         assert_eq!(layout.position("jump"), Some([0.25, 0.75]));
     }
-
-
 }

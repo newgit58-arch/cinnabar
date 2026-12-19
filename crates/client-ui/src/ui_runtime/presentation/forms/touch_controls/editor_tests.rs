@@ -842,7 +842,10 @@ fn touch_editor_renames_layout_profiles_with_the_on_screen_keyboard() {
         click_action(&mut presentation, key);
     }
     click_action(&mut presentation, "hud.text_done");
-    assert_eq!(presentation.screens.touch.saved.active_profile(), Some("QWE"));
+    assert_eq!(
+        presentation.screens.touch.saved.active_profile(),
+        Some("QWE")
+    );
 }
 
 #[test]
