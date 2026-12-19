@@ -264,14 +264,14 @@ impl SettingsOptions {
     pub fn custom_touch_buttons(&self) -> Vec<CustomTouchButton> {
         use super::SettingId;
         let settings = [
-            SettingId::TouchButton1Action,
-            SettingId::TouchButton2Action,
-            SettingId::TouchButton3Action,
-            SettingId::TouchButton4Action,
-            SettingId::TouchButton5Action,
-            SettingId::TouchButton6Action,
-            SettingId::TouchButton7Action,
-            SettingId::TouchButton8Action,
+            SettingId::TouchButton1Key,
+            SettingId::TouchButton2Key,
+            SettingId::TouchButton3Key,
+            SettingId::TouchButton4Key,
+            SettingId::TouchButton5Key,
+            SettingId::TouchButton6Key,
+            SettingId::TouchButton7Key,
+            SettingId::TouchButton8Key,
         ];
         settings
             .into_iter()
