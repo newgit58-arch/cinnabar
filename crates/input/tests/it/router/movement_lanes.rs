@@ -211,3 +211,64 @@ fn touch_movement_normalization_keeps_float_product_rounding() {
     assert_eq!(input.raw_movement.map(f32::to_bits), expected);
     assert_eq!(input.analogue_movement.map(f32::to_bits), expected);
 }
+
+/// Keyboard buttons remain live while a touch contact selects the Touch presentation mode.
+#[test]
+fn keyboard_buttons_and_touch_controls_are_live_in_the_same_frame() {
+    let mut router = SemanticInputRouter::default();
+    router
+        .route(DeviceFrame {
+            keyboard_mouse: Some(KeyboardMouseFrame {
+                activity_sequence: 1,
+                keys: vec![0x2c], // Space
+                key_edges: semantic_input::ButtonEdges {
+                    pressed: vec![0x2c],
+                    released: vec![],
+                },
+                ..Default::default()
+            }),
+            touches: vec![semantic_input::TouchContact {
+                contact_id: 7,
+                activity_sequence: 2,
+                position: [0.2, 0.8],
+                delta: [0.0, 0.0],
+                hit_id: Some(semantic_input::touch::ATTACK),
+            }],
+            ..Default::default()
+        })
+        .unwrap();
+
+    let input = router.finalize().unwrap();
+    assert_eq!(input.input_mode, semantic_input::InputMode::Touch);
+    let jump = input.phases[Action::Jump as usize];
+    assert!(jump.pressed && jump.held);
+    assert!(input.phases[Action::Attack as usize].held);
+}
+
+/// Touch movement is not discarded just because keyboard input selected the desktop mode.
+#[test]
+fn touch_movement_remains_live_with_keyboard_activity() {
+    let mut router = SemanticInputRouter::default();
+    router
+        .route(DeviceFrame {
+            keyboard_mouse: Some(KeyboardMouseFrame {
+                activity_sequence: 2,
+                keys: vec![0x1a], // W
+                ..Default::default()
+            }),
+            touches: vec![semantic_input::TouchContact {
+                contact_id: 9,
+                activity_sequence: 1,
+                position: [0.2, 0.8],
+                delta: [0.5, 0.0],
+                hit_id: Some(semantic_input::touch::JOYSTICK),
+            }],
+            ..Default::default()
+        })
+        .unwrap();
+
+    let input = router.finalize().unwrap();
+    assert_eq!(input.input_mode, semantic_input::InputMode::KeyboardMouse);
+    assert!(input.movement[0] > 0.0);
+    assert!(input.movement[1] > 0.0);
+}

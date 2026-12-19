@@ -248,7 +248,7 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
         effective_mode,
         platform_buttons: _,
     } = inputs;
-    let mode = effective_mode.as_ref().map(|m| m.0);
+    let _mode = effective_mode.as_ref().map(|m| m.0);
     let (_, window, cursor) = window.into_inner();
     let focused = driven.is_some()
         || (window.focused && focus.as_ref().is_none_or(|focus| focus.available()));
@@ -266,7 +266,7 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
         };
     }
 
-    let keyboard_mouse = (gates.keyboard_mouse && mode != Some(semantic_input::InputMode::Touch))
+    let keyboard_mouse = gates.keyboard_mouse
         .then(|| {
             let mut keyboard_keys = keys
                 .get_pressed()
@@ -347,45 +347,42 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
         });
     }
     let mut holding = Vec::new();
-    let (touches, ignored_touches) = if mode == Some(semantic_input::InputMode::KeyboardMouse) {
-        touch_targets.release_all();
-        (Vec::new(), 0)
-    } else {
-        let width = window.width().max(1.0);
-        let height = window.height().max(1.0);
-        let bounded_touches =
-            select_lowest_by_key(touches.iter(), MAX_TOUCH_CONTACTS, |touch| touch.id());
-        touch_targets
-            .retain_active_contacts(bounded_touches.samples.iter().map(|touch| touch.id()));
-        let mut contacts = Vec::with_capacity(bounded_touches.samples.len());
-        for touch in bounded_touches.samples {
-            let contact = TouchContact {
-                contact_id: touch.id(),
-                activity_sequence: 0,
-                position: [
-                    (touch.position().x / width).clamp(0.0, 1.0),
-                    (touch.position().y / height).clamp(0.0, 1.0),
-                ],
-                delta: touch_targets
-                    .delta(touch.id())
-                    .unwrap_or([touch.delta().x / width, touch.delta().y / height]),
-                hit_id: touch_targets.target(touch.id()),
-            };
-            if let Some(hit_id) = contact.hit_id {
-                if !touches.just_pressed(contact.contact_id) {
-                    holding.push(hit_id);
-                }
-                contacts.push(contact);
+    // Keep touch contacts live alongside desktop input. The router arbitrates the preferred
+    // presentation mode, but gameplay must not discard a second active device family.
+    let width = window.width().max(1.0);
+    let height = window.height().max(1.0);
+    let bounded_touches =
+        select_lowest_by_key(touches.iter(), MAX_TOUCH_CONTACTS, |touch| touch.id());
+    touch_targets
+        .retain_active_contacts(bounded_touches.samples.iter().map(|touch| touch.id()));
+    let mut contacts = Vec::with_capacity(bounded_touches.samples.len());
+    for touch in bounded_touches.samples {
+        let contact = TouchContact {
+            contact_id: touch.id(),
+            activity_sequence: 0,
+            position: [
+                (touch.position().x / width).clamp(0.0, 1.0),
+                (touch.position().y / height).clamp(0.0, 1.0),
+            ],
+            delta: touch_targets
+                .delta(touch.id())
+                .unwrap_or([touch.delta().x / width, touch.delta().y / height]),
+            hit_id: touch_targets.target(touch.id()),
+        };
+        if let Some(hit_id) = contact.hit_id {
+            if !touches.just_pressed(contact.contact_id) {
+                holding.push(hit_id);
             }
+            contacts.push(contact);
         }
-        contacts.extend(touch_targets.take_pulses());
-        let bounded_contacts =
-            select_lowest_by_key(contacts, MAX_TOUCH_CONTACTS, |contact| contact.contact_id);
-        (
-            bounded_contacts.samples,
-            bounded_touches.ignored + bounded_contacts.ignored,
-        )
-    };
+    }
+    contacts.extend(touch_targets.take_pulses());
+    let bounded_contacts =
+        select_lowest_by_key(contacts, MAX_TOUCH_CONTACTS, |contact| contact.contact_id);
+    let (touches, ignored_touches) = (
+        bounded_contacts.samples,
+        bounded_touches.ignored + bounded_contacts.ignored,
+    );
     let touch_presses = routed_touch_presses(touch_targets.pressed_controls(), &holding, &touches);
     TranslatedDeviceFrame {
         frame: DeviceFrame {

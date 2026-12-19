@@ -607,17 +607,26 @@ impl SemanticInputRouter {
             InputMode::KeyboardMouse => [0.0; 2],
             InputMode::Touch => movement,
         };
-        if input_mode == InputMode::Touch && self.context == InputContext::Gameplay {
-            movement = touch_movement;
-            analogue = touch_movement;
-            synthesize_directions(
-                &mut strengths,
-                movement,
-                Action::MoveLeft,
-                Action::MoveRight,
-                Action::MoveBackward,
-                Action::MoveForward,
-            );
+        if self.context == InputContext::Gameplay {
+            // Touch and keyboard movement are independent lanes. Keep both active when a
+            // player holds a virtual control while also using a physical keyboard.
+            movement = [
+                movement[0] + touch_movement[0],
+                movement[1] + touch_movement[1],
+            ];
+            if input_mode != InputMode::GamePad {
+                analogue = touch_movement;
+            }
+            if touch_movement != [0.0; 2] {
+                synthesize_directions(
+                    &mut strengths,
+                    touch_movement,
+                    Action::MoveLeft,
+                    Action::MoveRight,
+                    Action::MoveBackward,
+                    Action::MoveForward,
+                );
+            }
         }
         let raw = movement;
         movement = crate::clamp_movement_vector(movement);
@@ -727,18 +736,20 @@ impl Default for Sample {
 }
 
 fn control_matches_mode(control: PhysicalControl, mode: InputMode) -> bool {
-    matches!(
-        (control, mode),
-        (
-            PhysicalControl::KeyboardUsage(_)
-                | PhysicalControl::MouseButton(_)
-                | PhysicalControl::MouseAxis(_),
-            InputMode::KeyboardMouse
-        ) | (
-            PhysicalControl::GamepadButton(_) | PhysicalControl::GamepadAxis { .. },
-            InputMode::GamePad
-        ) | (PhysicalControl::TouchControl(_), InputMode::Touch)
-    )
+    match control {
+        // Keyboard/mouse buttons and touch buttons can be held together. Mouse motion remains
+        // tied to desktop mode because its look scale and cursor-capture contract are distinct.
+        PhysicalControl::KeyboardUsage(_) | PhysicalControl::MouseButton(_) => {
+            matches!(mode, InputMode::KeyboardMouse | InputMode::Touch)
+        }
+        PhysicalControl::MouseAxis(_) => mode == InputMode::KeyboardMouse,
+        PhysicalControl::GamepadButton(_) | PhysicalControl::GamepadAxis { .. } => {
+            mode == InputMode::GamePad
+        }
+        PhysicalControl::TouchControl(_) => {
+            matches!(mode, InputMode::Touch | InputMode::KeyboardMouse)
+        }
+    }
 }
 
 fn validate_activity(

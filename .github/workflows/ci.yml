@@ -6,6 +6,8 @@ name: CI
 # Windows and macOS jobs to changes in crates declaring that platform. Scheduled and manual runs are full: every test, clippy and Go check on
 # all three OSes. `ci-ok` passes when every job succeeded or was intentionally skipped.
 on:
+  push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: "41 */6 * * *"
