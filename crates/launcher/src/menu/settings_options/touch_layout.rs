@@ -1,7 +1,7 @@
 //! Saved touch-control placements: positions as fractions of available safe-screen travel, plus
 //! optional uniform size multipliers.
 use super::SettingsOptions;
-use semantic_input::PhysicalControl;
+use semantic_input::{PhysicalControl, TouchControlMode};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ui::mod_touch::TOUCH_CONTROL_SCALE;
@@ -226,6 +226,46 @@ impl TouchButtonEvent {
     }
 }
 
+/// Operation mode that makes a control layer eligible for display.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TouchLayerMode {
+    #[default]
+    Always,
+    Touch,
+    Classic,
+    Crosshair,
+}
+
+impl TouchLayerMode {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Always => "Always",
+            Self::Touch => "Touch mode",
+            Self::Classic => "Classic mode",
+            Self::Crosshair => "Crosshair mode",
+        }
+    }
+
+    const fn next(self) -> Self {
+        match self {
+            Self::Always => Self::Touch,
+            Self::Touch => Self::Classic,
+            Self::Classic => Self::Crosshair,
+            Self::Crosshair => Self::Always,
+        }
+    }
+
+    const fn matches(self, mode: TouchControlMode) -> bool {
+        match self {
+            Self::Always => true,
+            Self::Touch => matches!(mode, TouchControlMode::Touch),
+            Self::Classic => matches!(mode, TouchControlMode::Classic),
+            Self::Crosshair => matches!(mode, TouchControlMode::Crosshair),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TouchLayoutProfile {
@@ -235,6 +275,8 @@ struct TouchLayoutProfile {
     text_boxes: BTreeMap<String, TouchTextBox>,
     #[serde(default)]
     layers: BTreeMap<String, bool>,
+    #[serde(default)]
+    layer_modes: BTreeMap<String, TouchLayerMode>,
     #[serde(default)]
     assignments: BTreeMap<String, String>,
     #[serde(default)]
@@ -417,6 +459,7 @@ impl TouchLayout {
         self.placements = target.placements;
         self.text_boxes = target.text_boxes;
         self.layers = target.layers;
+        self.layer_modes = target.layer_modes;
         self.assignments = target.assignments;
         self.joystick_deadzone = target.joystick_deadzone;
         self.joystick_sensitivity = target.joystick_sensitivity;
@@ -459,6 +502,29 @@ impl TouchLayout {
     pub fn layers(&self) -> &BTreeMap<String, bool> {
         &self.layers
     }
+    /// Current display condition of a named layer; old saved layers default to Always.
+    pub fn layer_mode(&self, name: &str) -> TouchLayerMode {
+        self.layer_modes.get(name).copied().unwrap_or_default()
+    }
+
+    /// Cycles the active layer's display condition.
+    pub fn cycle_active_layer_mode(&mut self) -> bool {
+        let Some(active) = self.active_layer.clone() else {
+            return false;
+        };
+        if !self.layers.contains_key(&active) {
+            return false;
+        }
+        let next = self.layer_mode(&active).next();
+        self.layer_modes.insert(active, next);
+        self.sync_active_profile();
+        true
+    }
+
+    /// Whether a layer is enabled by its manual visibility and current control mode.
+    pub fn layer_visible_in_mode(&self, name: &str, mode: TouchControlMode) -> bool {
+        self.layers.get(name).copied().unwrap_or(false) && self.layer_mode(name).matches(mode)
+    }
 
     /// Layer selected for editor assignment and visibility operations.
     pub fn active_layer(&self) -> Option<&str> {
@@ -475,6 +541,7 @@ impl TouchLayout {
             return false;
         }
         self.layers.insert(name.to_owned(), true);
+        self.layer_modes.insert(name.to_owned(), TouchLayerMode::Always);
         self.active_layer = Some(name.to_owned());
         self.sync_active_profile();
         true
@@ -537,6 +604,7 @@ impl TouchLayout {
             return false;
         }
         self.assignments.retain(|_, layer| layer != &active);
+        self.layer_modes.remove(&active);
         self.sync_active_profile();
         true
     }
@@ -647,6 +715,7 @@ impl TouchLayout {
                     placements: self.placements.clone(),
                     text_boxes: self.text_boxes.clone(),
                     layers: self.layers.clone(),
+                    layer_modes: self.layer_modes.clone(),
                     assignments: self.assignments.clone(),
                     active_layer: self.active_layer.clone(),
                     joystick_deadzone: self.joystick_deadzone,
@@ -709,6 +778,7 @@ impl TouchLayout {
                     .all(|(id, widget)| valid_text_box(id, widget))
                 && profile.layers.len() <= MAX_TOUCH_CONTROL_LAYERS
                 && profile.layers.keys().all(|layer| valid_profile_name(layer))
+                && profile.layer_modes.keys().all(|layer| profile.layers.contains_key(layer))
                 && profile.assignments.iter().all(|(control, layer)| {
                     !control.is_empty() && control.len() <= 96 && profile.layers.contains_key(layer)
                 })
@@ -727,6 +797,7 @@ impl TouchLayout {
                 })
         });
         self.layers.retain(|name, _| valid_profile_name(name));
+        self.layer_modes.retain(|name, _| self.layers.contains_key(name));
         if self.profiles.len() > MAX_TOUCH_LAYOUT_PROFILES {
             let keep: std::collections::BTreeSet<_> = self
                 .profiles
@@ -1277,6 +1348,22 @@ mod tests {
             TouchButtonEvent::from_index(9),
             TouchButtonEvent::ToggleUtilities
         );
+    }
+
+    #[test]
+    fn layer_modes_filter_visibility_and_persist_per_profile() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.create_layer("Touch HUD"));
+        assert!(layout.layer_visible_in_mode("Touch HUD", TouchControlMode::Touch));
+        assert!(layout.cycle_active_layer_mode());
+        assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Touch);
+        assert!(layout.layer_visible_in_mode("Touch HUD", TouchControlMode::Touch));
+        assert!(!layout.layer_visible_in_mode("Touch HUD", TouchControlMode::Classic));
+        assert!(layout.create_profile("Classic"));
+        assert!(layout.cycle_active_layer_mode());
+        assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Classic);
+        assert!(layout.switch_profile("Classic"));
+        assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Touch);
     }
 
 }
