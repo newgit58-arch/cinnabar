@@ -895,6 +895,7 @@ impl UiPresentationRuntime {
         let state = &mut self.screens.touch;
         let mut changed = state.editor.take().is_some() | state.editor_viewport.take().is_some();
         changed |= std::mem::replace(&mut state.text_edit_mode, false);
+        state.selected_event_kind = 0;
         if let Some(saved) = state.editor_saved.take() {
             state.saved = saved;
             state.base = None;

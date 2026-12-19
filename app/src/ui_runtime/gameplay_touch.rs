@@ -37,6 +37,8 @@ struct TouchFrame {
     mod_taps: Vec<u16>,
     /// All configured controls that completed a tap, in touch-event order.
     completed_taps: Vec<(u64, u16)>,
+    /// All configured controls that completed a tap, in touch-event order.
+    completed_taps: Vec<(u64, u16)>,
     /// Fingers cancelled this frame, whose ids may already carry a new press.
     cancelled: Vec<u64>,
 }
@@ -117,6 +119,10 @@ fn apply_touch_events(
                     {
                         if region(position).map(|hit| hit.hit_id) == Some(hit_id) {
                             frame.mod_taps.push(hit_id);
+                            frame
+                                .completed_taps
+                                .retain(|(contact_id, _)| *contact_id != id);
+                            frame.completed_taps.push((id, hit_id));
                             frame.completed_taps.push((id, hit_id));
                         }
                         continue;
@@ -337,6 +343,60 @@ pub(crate) fn drive_gameplay_touch_targets(
     for hit_id in pressed {
         targets.press(hit_id);
     }
+    let mut terminal_event = false;
+    if !mod_buttons_covered {
+        for (_, hit_id) in completed_taps {
+            for event in presentation.touch_button_events(hit_id) {
+                match event {
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities => {
+                        presentation.toggle_touch_utilities();
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleDebugOverlay => {
+                        presentation.request_touch_debug_toggle();
+                        presentation.close_touch_utilities();
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::TogglePlayerList => {
+                        ui.toggle_touch_player_list();
+                        presentation.close_touch_utilities();
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::OpenEmotes => {
+                        ui.emotes_mut().open();
+                        presentation.close_touch_utilities();
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::OpenChat => {
+                        ui.open_chat(&mut player);
+                        terminal_event = true;
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::OpenPause => {
+                        if let Some(menu) = menu.as_mut() {
+                            menu.open_pause();
+                        }
+                        terminal_event = true;
+                    }
+                }
+                if terminal_event {
+                    break;
+                }
+            }
+            if terminal_event {
+                break;
+            }
+        }
+    }
+    if terminal_event {
+        let started: Vec<_> = touches
+            .iter_just_pressed()
+            .map(|touch| touch.id())
+            .collect();
+        for id in started {
+            touches.clear_just_pressed(id);
+        }
+        state.clear();
+        world_touches.forget();
+        presentation.set_touch_contacts(Vec::new());
+        targets.release_all();
+        return;
+    }
     if mod_buttons_covered {
         cancel_mod_button_contacts(&mut state);
     } else {
@@ -404,6 +464,44 @@ mod tests {
                 max: [1.0; 2],
             },
         })
+    }
+
+    #[test]
+    fn completed_tap_events_preserve_release_order_across_mod_and_builtin_controls() {
+        let mod_button = touch::mod_button(0).unwrap();
+        let region = |position: [f32; 2]| {
+            Some(TouchControlRegion {
+                hit_id: if position[0] < 0.5 {
+                    touch::JUMP
+                } else {
+                    mod_button
+                },
+                bounds: TouchBounds {
+                    min: [0.0; 2],
+                    max: [1.0; 2],
+                },
+            })
+        };
+        let mut state = TouchControlState::default();
+        apply_touch_events(
+            &mut state,
+            [
+                (1, TouchPhase::Started, [0.25, 0.5]),
+                (2, TouchPhase::Started, [0.75, 0.5]),
+            ],
+            region,
+        )
+        .unwrap();
+        let frame = apply_touch_events(
+            &mut state,
+            [
+                (2, TouchPhase::Ended, [0.75, 0.5]),
+                (1, TouchPhase::Ended, [0.25, 0.5]),
+            ],
+            region,
+        )
+        .unwrap();
+        assert_eq!(frame.completed_taps, [(2, mod_button), (1, touch::JUMP)]);
     }
 
     #[test]

@@ -512,3 +512,22 @@ fn layer_visibility_binding_names_are_unique_for_distinct_names() {
     assert_ne!(touch_layer_binding("A B"), touch_layer_binding("A-B"));
     assert_ne!(touch_layer_binding("A B"), touch_layer_binding("a b"));
 }
+
+
+#[test]
+fn configured_button_events_resolve_from_their_gameplay_control() {
+    let mut presentation = crate::test_support::mini_engine_presentation();
+    use launcher::menu::settings_options::touch_layout::TouchButtonEvent;
+    assert!(
+        presentation
+            .screens
+            .touch
+            .saved
+            .add_button_event("jump", TouchButtonEvent::ToggleUtilities)
+    );
+    assert_eq!(
+        presentation.touch_button_events(touch::JUMP),
+        vec![TouchButtonEvent::ToggleUtilities]
+    );
+}
+
