@@ -51,9 +51,10 @@ pub(crate) fn observe_mount_jump_input(
             }
         },
     );
-    let game_state = if screen_focus.as_deref().is_some_and(|focus| {
-        focus.absorbs_input || focus.menu_visible || focus.ui_focused
-    }) {
+    let game_state = if screen_focus
+        .as_deref()
+        .is_some_and(|focus| focus.absorbs_input || focus.menu_visible || focus.ui_focused)
+    {
         launcher::menu::settings_options::touch_layout::TouchGameState::InMenu
     } else {
         launcher::menu::settings_options::touch_layout::TouchGameState::InGame
