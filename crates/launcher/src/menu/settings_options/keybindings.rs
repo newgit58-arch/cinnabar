@@ -404,6 +404,18 @@ impl SettingsOptions {
                 });
             }
         }
+        // Custom on-screen buttons bind to the same semantic actions as the player's
+        // keyboard/gamepad bindings, so they enter the normal gameplay input pipeline.
+        for button in self.custom_touch_buttons() {
+            bindings.push(ActionBinding {
+                action: button.action,
+                context: InputContext::Gameplay,
+                chord: InputChord {
+                    control: PhysicalControl::TouchControl(button.hit_id),
+                    modifiers: Default::default(),
+                },
+            });
+        }
         for binding in &mut bindings {
             binding.chord.control = self.swap_gamepad_control(binding.chord.control);
         }
