@@ -651,6 +651,27 @@ impl TouchLayout {
         true
     }
 
+    /// Renames a saved layout profile without changing its contents or active selection.
+    pub fn rename_profile(&mut self, current_name: &str, new_name: &str) -> bool {
+        let new_name = new_name.trim();
+        if current_name == new_name
+            || !valid_profile_name(new_name)
+            || self.profiles.contains_key(new_name)
+        {
+            return false;
+        }
+        self.sync_active_profile();
+        let Some(profile) = self.profiles.remove(current_name) else {
+            return false;
+        };
+        self.profiles.insert(new_name.to_owned(), profile);
+        if self.active_profile.as_deref() == Some(current_name) {
+            self.active_profile = Some(new_name.to_owned());
+        }
+        self.sync_active_profile();
+        true
+    }
+
     /// Saves current edits and activates a different named layout.
     pub fn switch_profile(&mut self, name: &str) -> bool {
         if self.active_profile() == Some(name) {
@@ -2036,4 +2057,24 @@ mod tests {
             serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
         assert_eq!(decoded.button_event_value("custom_3", 1), "/spawn");
     }
+    #[test]
+    fn renaming_layout_profile_preserves_active_profile_and_contents() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.create_profile("Default"));
+        assert!(layout.set_position("jump", [0.25, 0.75]));
+        assert!(layout.rename_profile("Default", "Combat"));
+        assert_eq!(layout.active_profile(), Some("Combat"));
+        assert_eq!(layout.position("jump"), Some([0.25, 0.75]));
+        assert!(!layout.rename_profile("Combat", "Combat"));
+        assert!(!layout.rename_profile("Combat", " "));
+        assert!(layout.create_profile("Builder"));
+        assert!(!layout.rename_profile("Combat", "Builder"));
+        assert!(layout.switch_profile("Builder"));
+        assert!(layout.rename_profile("Combat", "PvP"));
+        assert_eq!(layout.active_profile(), Some("Builder"));
+        assert!(layout.switch_profile("PvP"));
+        assert_eq!(layout.position("jump"), Some([0.25, 0.75]));
+    }
+
+
 }
