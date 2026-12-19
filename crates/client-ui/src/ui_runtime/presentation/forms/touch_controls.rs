@@ -634,6 +634,14 @@ mod editor_tests;
 mod tests {
     use super::*;
 
+    /// Authored text boxes are draggable UI widgets, never gameplay input controls.
+    #[test]
+    fn authored_text_boxes_have_no_gameplay_control_id() {
+        let action = "cinnabar.touch.textbox.text_0001";
+        assert_eq!(text_box_id(Some(action)), Some("text_0001"));
+        assert_eq!(control_id(Some(action)), None);
+    }
+
     /// Every overlay control names a layout button in some mode, so a renamed control cannot go
     /// unreachable, and each mode paints exactly its own movement and action controls.
     #[test]
