@@ -31,7 +31,14 @@ pub(super) fn pressed_binding(slot: usize) -> String {
 }
 
 /// Appends configured user buttons using the same artwork and hit-region template as mod buttons.
-pub(super) fn append_nodes(controls: &mut Vec<serde_json::Value>, buttons: &[CustomTouchButton]) {
+pub(super) fn append_nodes(
+    controls: &mut Vec<serde_json::Value>,
+    buttons: &[CustomTouchButton],
+    styles: &std::collections::BTreeMap<
+        String,
+        launcher::menu::settings_options::touch_layout::TouchButtonStyle,
+    >,
+) {
     for button in buttons
         .iter()
         .filter(|button| button.slot < MAX_CUSTOM_TOUCH_BUTTONS)
@@ -39,6 +46,11 @@ pub(super) fn append_nodes(controls: &mut Vec<serde_json::Value>, buttons: &[Cus
         // Each new button is placed to the left of the previous one; the layout editor can
         // subsequently move and resize every slot independently.
         let offset = [-145.0 + button.slot as f32 * 38.0, 64.0];
+        let style = styles
+            .get(&layout_name(button.slot))
+            .copied()
+            .unwrap_or_default();
+        let color = |rgba: [u8; 4]| rgba.map(|channel| f32::from(channel) / 255.0);
         controls.push(serde_json::json!({
             format!("{}@cinnabar_touch.mod_button", layout_name(button.slot)): {
                 "anchor_from": "top_middle",
@@ -48,6 +60,11 @@ pub(super) fn append_nodes(controls: &mut Vec<serde_json::Value>, buttons: &[Cus
                 "$control": format!("cinnabar.touch.{}", layout_name(button.slot)),
                 "$label_binding": label_binding(button.slot),
                 "$held_binding": pressed_binding(button.slot),
+                "$released_color": color(style.released_color),
+                "$pressed_color": color(style.pressed_color),
+                "$text_color": color(style.text_color),
+                "$pressed_text_color": color(style.pressed_text_color),
+                "$font_scale": f32::from(style.font_size) / 14.0,
             }
         }));
     }
