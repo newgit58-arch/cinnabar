@@ -335,6 +335,24 @@ impl SettingsOptions {
 mod tests {
     use super::*;
     #[test]
+    fn custom_touch_buttons_support_sparse_slots_beyond_the_original_eight() {
+        let mut options = SettingsOptions::default();
+        assert!(options.set_custom_touch_button(8, 5));
+        assert!(options.set_custom_touch_button(127, 33));
+        assert_eq!(
+            options.custom_touch_buttons().iter().map(|button| button.slot).collect::<Vec<_>>(),
+            vec![8, 127]
+        );
+        assert!(options.set_custom_touch_button(8, 0));
+        assert_eq!(
+            options.custom_touch_buttons().iter().map(|button| button.slot).collect::<Vec<_>>(),
+            vec![127]
+        );
+        let decoded = SettingsOptions::decode(&serde_json::to_vec(&options).unwrap()).unwrap();
+        assert_eq!(decoded.custom_touch_buttons()[0].slot, 127);
+    }
+
+    #[test]
     fn emote_button_placement_migrates_to_the_utility_trigger() {
         let options =
             SettingsOptions::decode(br#"{"touch_layout":{"emote":[1234,7500]}}"#).unwrap();
