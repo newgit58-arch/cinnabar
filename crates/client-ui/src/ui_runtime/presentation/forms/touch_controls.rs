@@ -292,6 +292,7 @@ impl UiPresentationRuntime {
                     layout_catalog(
                         &state.mod_buttons,
                         &state.custom_buttons,
+                        state.saved.button_styles(),
                         state.saved.text_boxes(),
                         &state.saved.assignments(),
                     )
@@ -617,6 +618,10 @@ fn apply_touch_layer_visibility(
 fn layout_catalog(
     mod_buttons: &[ui::mod_touch::TouchButton],
     custom_buttons: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
+    button_styles: &std::collections::BTreeMap<
+        String,
+        launcher::menu::settings_options::touch_layout::TouchButtonStyle,
+    >,
     text_boxes: &std::collections::BTreeMap<
         String,
         launcher::menu::settings_options::touch_layout::TouchTextBox,
@@ -629,7 +634,7 @@ fn layout_catalog(
         .as_array_mut()
         .expect("touch controls array");
     mod_buttons::append_nodes(controls, mod_buttons);
-    custom_buttons::append_nodes(controls, custom_buttons);
+    custom_buttons::append_nodes(controls, custom_buttons, button_styles);
     for (index, (id, widget)) in text_boxes.iter().enumerate() {
         let foreground = widget.foreground.map(|channel| f32::from(channel) / 255.0);
         let background = widget.background.map(|channel| f32::from(channel) / 255.0);
