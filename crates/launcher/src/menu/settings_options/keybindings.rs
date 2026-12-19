@@ -404,20 +404,32 @@ impl SettingsOptions {
                 });
             }
         }
-        // Custom on-screen buttons bind to the same semantic actions as the player's
-        // keyboard/gamepad bindings, so they enter the normal gameplay input pipeline.
-        for button in self.custom_touch_buttons() {
-            bindings.push(ActionBinding {
-                action: button.action,
-                context: InputContext::Gameplay,
-                chord: InputChord {
-                    control: PhysicalControl::TouchControl(button.hit_id),
-                    modifiers: Default::default(),
-                },
-            });
-        }
         for binding in &mut bindings {
             binding.chord.control = self.swap_gamepad_control(binding.chord.control);
+        }
+        // A virtual button aliases a real physical key or mouse button. Clone every unmodified
+        // gameplay binding for that control, so remapping the physical key also remaps the
+        // on-screen button without inventing a second action implementation.
+        for button in self.custom_touch_buttons() {
+            let targets: Vec<_> = bindings
+                .iter()
+                .filter(|binding| {
+                    binding.context == InputContext::Gameplay
+                        && binding.chord.control == button.control
+                        && binding.chord.modifiers == Default::default()
+                })
+                .map(|binding| binding.action)
+                .collect();
+            for action in targets {
+                bindings.push(ActionBinding {
+                    action,
+                    context: InputContext::Gameplay,
+                    chord: InputChord {
+                        control: PhysicalControl::TouchControl(button.hit_id),
+                        modifiers: Default::default(),
+                    },
+                });
+            }
         }
         ControlSettings::new(
             bindings,
@@ -864,8 +876,8 @@ mod custom_touch_button_tests {
     #[test]
     fn configured_touch_buttons_bind_to_the_selected_gameplay_action() {
         let mut options = super::super::SettingsOptions::default();
-        assert!(options.set(SettingId::TouchButton1Action.index(), 2));
-        assert!(options.set(SettingId::TouchButton2Action.index(), 8));
+        assert!(options.set(SettingId::TouchButton1Action.index(), 33));
+        assert!(options.set(SettingId::TouchButton2Action.index(), 5));
         let controls = options.controls().unwrap();
         let first = semantic_input::touch::custom_button(0).unwrap();
         let second = semantic_input::touch::custom_button(1).unwrap();
@@ -875,7 +887,7 @@ mod custom_touch_button_tests {
                 && binding.chord.control == PhysicalControl::TouchControl(first)
         }));
         assert!(controls.bindings().iter().any(|binding| {
-            binding.action == Action::Hotbar1
+            binding.action == Action::Jump
                 && binding.context == InputContext::Gameplay
                 && binding.chord.control == PhysicalControl::TouchControl(second)
         }));
