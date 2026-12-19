@@ -221,8 +221,7 @@ impl TouchLayout {
                 mods += 1;
                 mods <= MAX_MOD_PLACEMENTS
             } else {
-                name != "look"
-                    && (names.contains(name.as_str()) || is_custom_placement_name(name))
+                name != "look" && (names.contains(name.as_str()) || is_custom_placement_name(name))
             };
             placement.scale = placement
                 .scale
@@ -422,5 +421,4 @@ mod tests {
         assert_eq!(decoded.touch_layout().scale("custom_1"), 1.5);
         assert_eq!(decoded.touch_layout().position("custom_99"), None);
     }
-
 }
