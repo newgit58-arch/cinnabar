@@ -10,6 +10,7 @@ use bevy::{
     },
     window::{CursorOptions, PrimaryWindow},
 };
+use client_shell::ui_resources::UiRuntimeResource;
 use semantic_input::{
     ButtonEdges, ControllerFrame, DeviceFrame, KeyboardMouseFrame, MAX_CONTROLLERS,
     MAX_TOUCH_CONTACTS, ModifierChord, TouchContact,
@@ -69,6 +70,7 @@ pub(crate) struct SemanticPhysicalInputs<'w, 's> {
     reserved: Option<Res<'w, crate::semantic_controls::ReservedControls>>,
     effective_mode: Option<Res<'w, client_state::EffectiveGameplayInputMode>>,
     platform_buttons: Option<Res<'w, crate::platform_devices::PlatformButtonModifiers>>,
+    ui: Option<Res<'w, UiRuntimeResource>>,
 }
 
 pub(crate) fn collect_raw_input(
@@ -252,12 +254,17 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
         reserved: _,
         effective_mode: _,
         platform_buttons: _,
+        ui,
     } = inputs;
     let (_, window, cursor) = window.into_inner();
     let focused = driven.is_some()
         || (window.focused && focus.as_ref().is_none_or(|focus| focus.available()));
     let captured = mouse_input_active(window, cursor, focus.as_deref(), driven.is_some());
     let gates = input_source_gates(focused, captured);
+    let custom_buttons = ui
+        .as_ref()
+        .map(|ui| ui.0.custom_touch_buttons())
+        .unwrap_or_default();
     if !gates.controllers_and_touch {
         touch_targets.release_all();
         return TranslatedDeviceFrame {
@@ -403,6 +410,12 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
         bounded_touches.ignored + bounded_contacts.ignored,
     );
     let touch_presses = routed_touch_presses(touch_targets.pressed_controls(), &holding, &touches);
+    touch_targets.apply_custom_button_inputs(
+        &custom_buttons,
+        &touches,
+        &touch_presses,
+        &mut keyboard_mouse,
+    );
     TranslatedDeviceFrame {
         frame: DeviceFrame {
             keyboard_mouse,
