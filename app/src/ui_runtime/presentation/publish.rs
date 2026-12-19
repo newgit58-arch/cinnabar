@@ -51,7 +51,9 @@ pub(crate) fn observe_mount_jump_input(
             }
         },
     );
-    let game_state = if screen_focus.absorbs_input {
+    let game_state = if screen_focus.as_deref().is_some_and(|focus| {
+        focus.absorbs_input || focus.menu_visible || focus.ui_focused
+    }) {
         launcher::menu::settings_options::touch_layout::TouchGameState::InMenu
     } else {
         launcher::menu::settings_options::touch_layout::TouchGameState::InGame
@@ -73,7 +75,7 @@ pub(crate) fn observe_mount_jump_input(
 pub(crate) struct PublishExtras<'w, 's> {
     frame_poll: Res<'w, WorldStreamFramePoll>,
     input_snapshot: Res<'w, client_state::SemanticInputSnapshot>,
-    screen_focus: Res<'w, client_state::ScreenFocus>,
+    screen_focus: Option<Res<'w, client_state::ScreenFocus>>,
     connected_devices: Option<Res<'w, client_state::ConnectedPhysicalDevices>>,
     #[cfg(not(target_arch = "wasm32"))]
     menu_runtime: Res<'w, client_shell::menu::MenuRuntime>,

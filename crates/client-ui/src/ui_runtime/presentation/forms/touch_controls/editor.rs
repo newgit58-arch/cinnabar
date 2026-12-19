@@ -1211,32 +1211,38 @@ impl UiPresentationRuntime {
             editor.set_snap_bypass(modifiers.shift);
         }
     }
-    /// Routes editor shortcuts or edits the selected text widget without sending keys to gameplay.
+    /// Routes editor shortcuts or edits the active text target without sending keys to gameplay.
     pub fn touch_editor_key(&mut self, key: &str, modifiers: ui::mod_panel::FieldModifiers) {
-        let text_edit_mode = self.screens.touch.text_edit_mode;
-        if text_edit_mode && !modifiers.control && !modifiers.alt && !modifiers.super_key {
-            let selected = self
-                .screens
-                .touch
+        let state = &self.screens.touch;
+        let text_target_active = state.layer_rename_mode
+            || state.button_label_edit_mode
+            || state
                 .editor
                 .as_ref()
                 .and_then(mod_ui::HudEditor::selected_card_id)
                 .is_some_and(|id| id.starts_with("textbox_"));
-            if selected {
-                if key == "Backspace" || key == "Delete" {
-                    self.backspace_selected_touch_text_box();
-                } else if key == "Escape" {
-                    self.screens.touch.text_edit_mode = false;
-                    if let Some(editor) = &mut self.screens.touch.editor {
-                        editor.set_text_keyboard(false);
-                    }
-                } else if key.chars().count() == 1 && !key.chars().any(char::is_control) {
-                    self.append_selected_touch_text_box_text(key);
-                } else {
-                    return;
+        if state.text_edit_mode
+            && text_target_active
+            && !modifiers.control
+            && !modifiers.alt
+            && !modifiers.super_key
+        {
+            if key == "Backspace" || key == "Delete" {
+                self.backspace_touch_keyboard_text();
+            } else if key == "Escape" {
+                let state = &mut self.screens.touch;
+                state.text_edit_mode = false;
+                state.layer_rename_mode = false;
+                state.button_label_edit_mode = false;
+                if let Some(editor) = &mut state.editor {
+                    editor.set_text_keyboard(false);
                 }
+            } else if key.chars().count() == 1 && !key.chars().any(char::is_control) {
+                self.append_touch_keyboard_text(key);
+            } else {
                 return;
             }
+            return;
         }
         if let Some(editor) = &mut self.screens.touch.editor {
             editor.host_key(key, modifiers);
@@ -1248,6 +1254,10 @@ impl UiPresentationRuntime {
         let state = &mut self.screens.touch;
         let mut changed = state.editor.take().is_some() | state.editor_viewport.take().is_some();
         changed |= std::mem::replace(&mut state.text_edit_mode, false);
+        changed |= std::mem::replace(&mut state.layer_rename_mode, false);
+        changed |= std::mem::replace(&mut state.button_label_edit_mode, false);
+        state.layer_rename_draft.clear();
+        state.button_label_draft.clear();
         state.selected_event_kind = 0;
         state.selected_event_index = 0;
         if let Some(saved) = state.editor_saved.take() {
