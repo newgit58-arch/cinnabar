@@ -482,11 +482,7 @@ fn touch_mode_allows_keyboard_and_mouse_gameplay_input() {
             focused: true,
             ..Default::default()
         },
-        CursorOptions {
-            grab_mode: CursorGrabMode::Locked,
-            visible: false,
-            ..Default::default()
-        },
+        CursorOptions::default(),
         PrimaryWindow,
     ));
     app.world_mut()
@@ -508,6 +504,19 @@ fn touch_mode_allows_keyboard_and_mouse_gameplay_input() {
     assert_eq!(snapshot.input_mode, InputMode::Touch);
     assert!(snapshot.movement[1] > 0.0);
     assert!(snapshot.phases[Action::Attack as usize].held);
+    assert_eq!(
+        app.world()
+            .resource::<PendingDeviceFrame>()
+            .frame
+            .as_ref()
+            .unwrap()
+            .keyboard_mouse
+            .as_ref()
+            .unwrap()
+            .mouse_motion,
+        [0.0, 0.0],
+        "relative mouse motion stays gated without cursor capture"
+    );
 }
 
 #[test]
