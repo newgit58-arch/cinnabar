@@ -740,7 +740,10 @@ impl UiPresentationRuntime {
         } else {
             format!(
                 "{}/{}",
-                state.selected_event_index.min(state.saved.button_events(&id).len() - 1) + 1,
+                state
+                    .selected_event_index
+                    .min(state.saved.button_events(&id).len() - 1)
+                    + 1,
                 state.saved.button_events(&id).len()
             )
         };
