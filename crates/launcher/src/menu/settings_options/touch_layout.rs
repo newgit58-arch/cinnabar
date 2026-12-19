@@ -1204,7 +1204,9 @@ impl TouchLayout {
         self.joystick_sensitivity = self
             .joystick_sensitivity
             .filter(|value| (25..=200).contains(value));
-        self.joystick_style = self.joystick_style.filter(|style| valid_joystick_style(*style));
+        self.joystick_style = self
+            .joystick_style
+            .filter(|style| valid_joystick_style(*style));
         self.button_events.retain(|control, events| {
             !control.is_empty() && control.len() <= 96 && events.len() <= MAX_TOUCH_BUTTON_EVENTS
         });
