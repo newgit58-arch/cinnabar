@@ -11,6 +11,7 @@ on:
       - "crates/input/**"
       - "crates/launcher/src/menu/settings_options/**"
       - "crates/client-ui/src/ui_runtime/presentation/forms/touch_controls/**"
+      - "crates/client-ui/src/ui_runtime/presentation/forms/touch_controls.rs"
       - "crates/client-ui/src/ui_runtime/presentation/accessors.rs"
 
 permissions:
