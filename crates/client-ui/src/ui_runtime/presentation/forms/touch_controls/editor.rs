@@ -806,6 +806,7 @@ impl UiPresentationRuntime {
     pub fn close_touch_editor(&mut self) -> bool {
         let state = &mut self.screens.touch;
         let mut changed = state.editor.take().is_some() | state.editor_viewport.take().is_some();
+        changed |= std::mem::replace(&mut state.text_edit_mode, false);
         if let Some(saved) = state.editor_saved.take() {
             state.saved = saved;
             state.base = None;
