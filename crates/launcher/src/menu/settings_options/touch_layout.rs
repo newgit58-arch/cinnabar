@@ -551,6 +551,35 @@ impl TouchLayout {
         true
     }
 
+    /// Renames the active layer while preserving visibility, mode and control assignments.
+    pub fn rename_active_layer(&mut self, name: &str) -> bool {
+        let name = name.trim();
+        let Some(active) = self.active_layer.clone() else {
+            return false;
+        };
+        if !valid_profile_name(name) || (name != active && self.layers.contains_key(name)) {
+            return false;
+        }
+        if name == active {
+            return false;
+        }
+        let Some(visible) = self.layers.remove(&active) else {
+            return false;
+        };
+        self.layers.insert(name.to_owned(), visible);
+        if let Some(mode) = self.layer_modes.remove(&active) {
+            self.layer_modes.insert(name.to_owned(), mode);
+        }
+        for assigned in self.assignments.values_mut() {
+            if assigned == &active {
+                *assigned = name.to_owned();
+            }
+        }
+        self.active_layer = Some(name.to_owned());
+        self.sync_active_profile();
+        true
+    }
+
     /// Selects an existing layer.
     pub fn select_layer(&mut self, name: &str) -> bool {
         if !self.layers.contains_key(name) || self.active_layer() == Some(name) {
@@ -1375,6 +1404,20 @@ mod tests {
         assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Crosshair);
         assert!(layout.switch_profile("Touch"));
         assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Classic);
+    }
+
+    #[test]
+    fn renaming_active_layer_preserves_assignments_and_visibility_mode() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.create_layer("Old"));
+        assert!(layout.assign_to_active_layer("jump"));
+        assert!(layout.cycle_active_layer_mode());
+        assert!(layout.rename_active_layer("Combat"));
+        assert_eq!(layout.active_layer(), Some("Combat"));
+        assert_eq!(layout.assigned_layer("jump"), Some("Combat"));
+        assert_eq!(layout.layer_mode("Combat"), TouchLayerMode::Touch);
+        assert!(layout.layer_visible_in_mode("Combat", TouchControlMode::Touch));
+        assert!(!layout.rename_active_layer(" "));
     }
 
 }
