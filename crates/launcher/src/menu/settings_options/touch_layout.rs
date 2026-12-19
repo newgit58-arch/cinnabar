@@ -293,6 +293,56 @@ impl TouchLayerMode {
     }
 }
 
+/// Input operation that controls whether a layer is suppressed.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TouchLayerOperation {
+    #[default]
+    Touch,
+    PhysicalMouse,
+    Gamepad,
+}
+
+/// Game scene in which a layer is eligible for display.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TouchLayerVisibility {
+    #[default]
+    Always,
+    InGame,
+    InMenu,
+}
+
+impl TouchLayerVisibility {
+    const fn matches(self, state: TouchLayerVisibility) -> bool {
+        matches!(self, Self::Always) || self == state
+    }
+
+    const fn next(self) -> Self {
+        match self {
+            Self::Always => Self::InGame,
+            Self::InGame => Self::InMenu,
+            Self::InMenu => Self::Always,
+        }
+    }
+}
+
+/// Zalith-compatible visibility policy for one control layer.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TouchLayerCondition {
+    #[serde(default = "default_true")]
+    pub hide_when_mouse: bool,
+    #[serde(default = "default_true")]
+    pub hide_when_gamepad: bool,
+    #[serde(default)]
+    pub visibility: TouchLayerVisibility,
+}
+
+const fn default_true() -> bool {
+    true
+}
+
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TouchLayoutProfile {
@@ -304,6 +354,8 @@ struct TouchLayoutProfile {
     layers: BTreeMap<String, bool>,
     #[serde(default)]
     layer_modes: BTreeMap<String, TouchLayerMode>,
+    #[serde(default)]
+    layer_conditions: BTreeMap<String, TouchLayerCondition>,
     #[serde(default)]
     assignments: BTreeMap<String, String>,
     #[serde(default)]
@@ -334,6 +386,8 @@ pub struct TouchLayout {
     layers: BTreeMap<String, bool>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     layer_modes: BTreeMap<String, TouchLayerMode>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    layer_conditions: BTreeMap<String, TouchLayerCondition>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     assignments: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -474,6 +528,7 @@ impl TouchLayout {
                 text_boxes: self.text_boxes.clone(),
                 layers: self.layers.clone(),
                 layer_modes: self.layer_modes.clone(),
+                layer_conditions: self.layer_conditions.clone(),
                 assignments: self.assignments.clone(),
                 active_layer: self.active_layer.clone(),
                 joystick_deadzone: self.joystick_deadzone,
@@ -500,6 +555,7 @@ impl TouchLayout {
         self.text_boxes = target.text_boxes;
         self.layers = target.layers;
         self.layer_modes = target.layer_modes;
+        self.layer_conditions = target.layer_conditions;
         self.assignments = target.assignments;
         self.joystick_deadzone = target.joystick_deadzone;
         self.joystick_sensitivity = target.joystick_sensitivity;
@@ -563,6 +619,75 @@ impl TouchLayout {
         true
     }
 
+    /// Current Zalith-compatible visibility policy for a named layer.
+    pub fn layer_condition(&self, name: &str) -> TouchLayerCondition {
+        self.layer_conditions.get(name).copied().unwrap_or_default()
+    }
+
+    /// Toggles whether the active layer is hidden during physical mouse operation.
+    pub fn toggle_active_layer_hide_when_mouse(&mut self) -> bool {
+        let Some(active) = self.active_layer.clone() else {
+            return false;
+        };
+        if !self.layers.contains_key(&active) {
+            return false;
+        }
+        let mut condition = self.layer_condition(&active);
+        condition.hide_when_mouse = !condition.hide_when_mouse;
+        self.layer_conditions.insert(active, condition);
+        self.sync_active_profile();
+        true
+    }
+
+    /// Toggles whether the active layer is hidden during gamepad operation.
+    pub fn toggle_active_layer_hide_when_gamepad(&mut self) -> bool {
+        let Some(active) = self.active_layer.clone() else {
+            return false;
+        };
+        if !self.layers.contains_key(&active) {
+            return false;
+        }
+        let mut condition = self.layer_condition(&active);
+        condition.hide_when_gamepad = !condition.hide_when_gamepad;
+        self.layer_conditions.insert(active, condition);
+        self.sync_active_profile();
+        true
+    }
+
+    /// Cycles the active layer's game-scene visibility: Always, In-Game, In-Menu.
+    pub fn cycle_active_layer_visibility(&mut self) -> bool {
+        let Some(active) = self.active_layer.clone() else {
+            return false;
+        };
+        if !self.layers.contains_key(&active) {
+            return false;
+        }
+        let mut condition = self.layer_condition(&active);
+        condition.visibility = condition.visibility.next();
+        self.layer_conditions.insert(active, condition);
+        self.sync_active_profile();
+        true
+    }
+
+    /// Whether a layer is eligible in the current device-operation and game-scene states.
+    pub fn layer_visible_in_state(
+        &self,
+        name: &str,
+        operation: TouchLayerOperation,
+        game_state: TouchLayerVisibility,
+    ) -> bool {
+        if !self.layers.get(name).copied().unwrap_or(false) {
+            return false;
+        }
+        let condition = self.layer_condition(name);
+        let operation_visible = match operation {
+            TouchLayerOperation::Touch => true,
+            TouchLayerOperation::PhysicalMouse => !condition.hide_when_mouse,
+            TouchLayerOperation::Gamepad => !condition.hide_when_gamepad,
+        };
+        operation_visible && condition.visibility.matches(game_state)
+    }
+
     /// Whether a layer is enabled by its manual visibility and current control mode.
     pub fn layer_visible_in_mode(&self, name: &str, mode: TouchControlMode) -> bool {
         self.layers.get(name).copied().unwrap_or(false) && self.layer_mode(name).matches(mode)
@@ -608,6 +733,9 @@ impl TouchLayout {
         self.layers.insert(name.to_owned(), visible);
         if let Some(mode) = self.layer_modes.remove(&active) {
             self.layer_modes.insert(name.to_owned(), mode);
+        }
+        if let Some(condition) = self.layer_conditions.remove(&active) {
+            self.layer_conditions.insert(name.to_owned(), condition);
         }
         for assigned in self.assignments.values_mut() {
             if assigned == &active {
@@ -677,6 +805,7 @@ impl TouchLayout {
         }
         self.assignments.retain(|_, layer| layer != &active);
         self.layer_modes.remove(&active);
+        self.layer_conditions.remove(&active);
         self.sync_active_profile();
         true
     }
@@ -833,6 +962,7 @@ impl TouchLayout {
                     text_boxes: self.text_boxes.clone(),
                     layers: self.layers.clone(),
                     layer_modes: self.layer_modes.clone(),
+                    layer_conditions: self.layer_conditions.clone(),
                     assignments: self.assignments.clone(),
                     active_layer: self.active_layer.clone(),
                     joystick_deadzone: self.joystick_deadzone,
@@ -932,6 +1062,8 @@ impl TouchLayout {
         });
         self.layers.retain(|name, _| valid_profile_name(name));
         self.layer_modes
+            .retain(|name, _| self.layers.contains_key(name));
+        self.layer_conditions
             .retain(|name, _| self.layers.contains_key(name));
         if self.profiles.len() > MAX_TOUCH_LAYOUT_PROFILES {
             let keep: std::collections::BTreeSet<_> = self
