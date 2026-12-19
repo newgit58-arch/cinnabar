@@ -893,9 +893,8 @@ mod custom_touch_button_tests {
                 && binding.chord.control == PhysicalControl::TouchControl(second)
         }));
         assert!(!controls.bindings().iter().any(|binding| {
-            binding.chord.control == PhysicalControl::TouchControl(
-                semantic_input::touch::custom_button(2).unwrap()
-            )
+            binding.chord.control
+                == PhysicalControl::TouchControl(semantic_input::touch::custom_button(2).unwrap())
         }));
 
         let mut router = semantic_input::SemanticInputRouter::with_settings_and_touch_layout(
