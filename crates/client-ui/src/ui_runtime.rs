@@ -141,6 +141,7 @@ pub struct UiRuntime {
     /// The player's bindings and active input mode, which name the controls in
     /// `:_input_<binding>:` placeholders when server text arrives.
     control_settings: Arc<launcher::menu::settings_options::SettingsOptions>,
+    custom_touch_buttons: Vec<launcher::menu::settings_options::touch_layout::CustomTouchButton>,
     input_mode: semantic_input::InputMode,
     /// Developer captures never draw toasts.
     hide_toasts: bool,
@@ -167,6 +168,8 @@ pub struct UiRuntime {
 
 impl UiRuntime {
     pub fn new(session_id: u64) -> Self {
+        let control_settings = Arc::default();
+        let custom_touch_buttons = control_settings.custom_touch_buttons();
         Self {
             session: session::SessionUi::new(session_id),
             item_fuel_catalog: None,
@@ -174,7 +177,8 @@ impl UiRuntime {
             loading_screen: None,
             resource_pack_loading: false,
             toast_display_millis: ui::TOAST_DISPLAY_MILLIS,
-            control_settings: Arc::default(),
+            control_settings,
+            custom_touch_buttons,
             input_mode: semantic_input::InputMode::default(),
             hide_toasts: false,
             chat_history: ChatHistory::default(),
@@ -883,6 +887,9 @@ impl UiRuntime {
             return false;
         }
         let changed = *self.control_settings != *settings;
+        if changed {
+            self.custom_touch_buttons = settings.custom_touch_buttons();
+        }
         self.control_settings = settings;
         changed
     }
@@ -890,8 +897,8 @@ impl UiRuntime {
     /// The player's configured touch buttons, used by the physical input translator.
     pub fn custom_touch_buttons(
         &self,
-    ) -> Vec<launcher::menu::settings_options::touch_layout::CustomTouchButton> {
-        self.control_settings.custom_touch_buttons()
+    ) -> &[launcher::menu::settings_options::touch_layout::CustomTouchButton] {
+        &self.custom_touch_buttons
     }
 
     /// Names controls in server text received from now on for this input mode.
