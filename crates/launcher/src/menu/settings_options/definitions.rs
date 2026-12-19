@@ -296,6 +296,32 @@ const GRAPHICS: &[SettingChoice] = &[
     },
 ];
 
+/// Actions available to player-created virtual touch buttons. Index zero disables a slot.
+const CUSTOM_TOUCH_ACTIONS: &[SettingChoice] = &[
+    SettingChoice { name: "touch_button_action_radio_off", label: "Off" },
+    SettingChoice { name: "touch_button_action_radio_jump", label: "Jump" },
+    SettingChoice { name: "touch_button_action_radio_attack", label: "Attack" },
+    SettingChoice { name: "touch_button_action_radio_use", label: "Use" },
+    SettingChoice { name: "touch_button_action_radio_sneak", label: "Sneak" },
+    SettingChoice { name: "touch_button_action_radio_sprint", label: "Sprint" },
+    SettingChoice { name: "touch_button_action_radio_perspective", label: "Change Perspective" },
+    SettingChoice { name: "touch_button_action_radio_menu", label: "Pause" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_1", label: "Hotbar 1" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_2", label: "Hotbar 2" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_3", label: "Hotbar 3" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_4", label: "Hotbar 4" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_5", label: "Hotbar 5" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_6", label: "Hotbar 6" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_7", label: "Hotbar 7" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_8", label: "Hotbar 8" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_9", label: "Hotbar 9" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_previous", label: "Previous Hotbar Slot" },
+    SettingChoice { name: "touch_button_action_radio_hotbar_next", label: "Next Hotbar Slot" },
+    SettingChoice { name: "touch_button_action_radio_player_list", label: "Player List" },
+    SettingChoice { name: "touch_button_action_radio_freelook", label: "Freelook" },
+    SettingChoice { name: "touch_button_action_radio_pick_item", label: "Pick Block" },
+];
+
 macro_rules! notification_choices {
     ($($suffix:ident => $millis:expr;)+) => {
         const TOAST_DURATIONS: &[SettingChoice] = &[$(
@@ -570,6 +596,14 @@ settings! {
         [(SettingPanel::Touch, 1)], [], None, None;
     TouchControlsOpacity => "touch_controls_opacity", slider("Touch Controls Opacity", ui::MIN_TOUCH_CONTROLS_OPACITY_PERCENT as i32, ui::MAX_TOUCH_CONTROLS_OPACITY_PERCENT as i32, ui::DEFAULT_TOUCH_CONTROLS_OPACITY_PERCENT as i32),
         [(SettingPanel::Touch, 2)], [], None, None;
+    TouchButton1Action => "touch_button_1_action", dropdown("Custom Touch Button 1", CUSTOM_TOUCH_ACTIONS, 0),
+        [(SettingPanel::Touch, 3)], [], None, None;
+    TouchButton2Action => "touch_button_2_action", dropdown("Custom Touch Button 2", CUSTOM_TOUCH_ACTIONS, 0),
+        [(SettingPanel::Touch, 4)], [], None, None;
+    TouchButton3Action => "touch_button_3_action", dropdown("Custom Touch Button 3", CUSTOM_TOUCH_ACTIONS, 0),
+        [(SettingPanel::Touch, 5)], [], None, None;
+    TouchButton4Action => "touch_button_4_action", dropdown("Custom Touch Button 4", CUSTOM_TOUCH_ACTIONS, 0),
+        [(SettingPanel::Touch, 6)], [], None, None;
     NametagBackgroundOpacity => "nametag_background_opacity", slider("options.nametagBackgroundOpacity", 0, 100, 25),
         [(SettingPanel::VideoCrosshair, 4)], [SettingsGroup::Video], None, None;
     CustomPackHotbar => "custom_pack_hotbar", toggle("Resource Pack Hotbar", true),
