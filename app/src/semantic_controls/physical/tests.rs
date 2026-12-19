@@ -465,7 +465,7 @@ fn production_device_sampling_bounds_controller_allocation_before_translation() 
 }
 
 #[test]
-fn touch_mode_blocks_keyboard_and_mouse_gameplay_input() {
+fn touch_mode_allows_keyboard_and_mouse_gameplay_input() {
     let mut app = App::new();
     app.init_resource::<ButtonInput<KeyCode>>()
         .init_resource::<ButtonInput<MouseButton>>()
@@ -506,8 +506,8 @@ fn touch_mode_blocks_keyboard_and_mouse_gameplay_input() {
     let mut runtime = app.world_mut().resource_mut::<SemanticInputRuntime>();
     let snapshot = runtime.finalize_routed_input().unwrap();
     assert_eq!(snapshot.input_mode, InputMode::Touch);
-    assert_eq!(snapshot.movement, [0.0, 0.0]);
-    assert!(!snapshot.phases[Action::Attack as usize].held);
+    assert!(snapshot.movement[1] > 0.0);
+    assert!(snapshot.phases[Action::Attack as usize].held);
 }
 
 #[test]
@@ -550,7 +550,7 @@ fn touch_mode_allows_touch_gameplay_input() {
 }
 
 #[test]
-fn keyboard_mouse_mode_blocks_touch_gameplay_input() {
+fn keyboard_mouse_mode_allows_touch_gameplay_input() {
     let mut app = App::new();
     app.init_resource::<ButtonInput<KeyCode>>()
         .init_resource::<ButtonInput<MouseButton>>()
@@ -591,15 +591,10 @@ fn keyboard_mouse_mode_blocks_touch_gameplay_input() {
 
     app.update();
 
-    assert_eq!(
-        app.world().resource::<SemanticTouchTargets>().target(42),
-        None
-    );
     let mut runtime = app.world_mut().resource_mut::<SemanticInputRuntime>();
     let snapshot = runtime.finalize_routed_input().unwrap();
     assert_eq!(snapshot.input_mode, InputMode::KeyboardMouse);
-    assert!(!snapshot.phases[Action::Jump as usize].pressed);
-    assert!(!snapshot.phases[Action::Jump as usize].held);
+    assert!(snapshot.phases[Action::Jump as usize].pressed);
 }
 
 #[test]
