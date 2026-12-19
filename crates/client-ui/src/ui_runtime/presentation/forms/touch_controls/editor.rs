@@ -592,6 +592,30 @@ impl UiPresentationRuntime {
                     Self::invalidate_touch_layout_editor(&mut self.screens.touch);
                     return;
                 }
+                Some("hud.joy_size_down") => {
+                    self.adjust_touch_joystick_style(JoystickStyleAdjustment::SizeDown);
+                    return;
+                }
+                Some("hud.joy_size_up") => {
+                    self.adjust_touch_joystick_style(JoystickStyleAdjustment::SizeUp);
+                    return;
+                }
+                Some("hud.joy_alpha_down") => {
+                    self.adjust_touch_joystick_style(JoystickStyleAdjustment::AlphaDown);
+                    return;
+                }
+                Some("hud.joy_alpha_up") => {
+                    self.adjust_touch_joystick_style(JoystickStyleAdjustment::AlphaUp);
+                    return;
+                }
+                Some("hud.joy_color") => {
+                    self.adjust_touch_joystick_style(JoystickStyleAdjustment::Colors);
+                    return;
+                }
+                Some("hud.joy_shape") => {
+                    self.adjust_touch_joystick_style(JoystickStyleAdjustment::Shape);
+                    return;
+                }
                 _ => {}
             }
         }
@@ -1066,6 +1090,54 @@ impl UiPresentationRuntime {
         }
     }
 
+    /// Adjusts the independent movement joystick appearance.
+    fn adjust_touch_joystick_style(&mut self, adjustment: JoystickStyleAdjustment) {
+        use launcher::menu::settings_options::touch_layout::TouchJoystickShape;
+        let state = &mut self.screens.touch;
+        let mut style = state.saved.joystick_style();
+        match adjustment {
+            JoystickStyleAdjustment::SizeDown => {
+                style.knob_size = style.knob_size.saturating_sub(5).max(20);
+            }
+            JoystickStyleAdjustment::SizeUp => {
+                style.knob_size = style.knob_size.saturating_add(5).min(100);
+            }
+            JoystickStyleAdjustment::AlphaDown => {
+                style.alpha = style.alpha.saturating_sub(10);
+            }
+            JoystickStyleAdjustment::AlphaUp => {
+                style.alpha = style.alpha.saturating_add(10).min(100);
+            }
+            JoystickStyleAdjustment::Colors => {
+                const PALETTE: [[u8; 4]; 5] = [
+                    [255; 4],
+                    [120, 210, 255, 255],
+                    [255, 210, 90, 255],
+                    [130, 235, 160, 255],
+                    [255, 130, 150, 255],
+                ];
+                let index = PALETTE
+                    .iter()
+                    .position(|color| *color == style.background_color)
+                    .map_or(1, |index| (index + 1) % PALETTE.len());
+                style.background_color = PALETTE[index];
+                style.knob_color = PALETTE[(index + 1) % PALETTE.len()];
+            }
+            JoystickStyleAdjustment::Shape => {
+                let shape = if style.background_shape == TouchJoystickShape::Round {
+                    TouchJoystickShape::Square
+                } else {
+                    TouchJoystickShape::Round
+                };
+                style.background_shape = shape;
+                style.knob_shape = shape;
+            }
+        }
+        if state.saved.set_joystick_style(style) {
+            Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
     /// Applies a bounded appearance change to the selected player-created button.
     fn adjust_selected_touch_button_style(&mut self, adjustment: ButtonStyleAdjustment) {
         let state = &mut self.screens.touch;
@@ -1365,6 +1437,16 @@ fn touch_keyboard_value(key: &str) -> &str {
         "rightbracket" => "]",
         _ => key,
     }
+}
+
+#[derive(Clone, Copy)]
+enum JoystickStyleAdjustment {
+    SizeDown,
+    SizeUp,
+    AlphaDown,
+    AlphaUp,
+    Colors,
+    Shape,
 }
 
 #[derive(Clone, Copy)]
