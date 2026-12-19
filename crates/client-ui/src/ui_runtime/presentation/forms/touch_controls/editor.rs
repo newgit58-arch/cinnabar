@@ -599,6 +599,7 @@ impl UiPresentationRuntime {
             .map_or(0, |index| (index + 1) % names.len());
         if state.saved.select_layer(&names[next]) {
             Self::invalidate_touch_layout_editor(state);
+            self.update_selected_touch_event_label();
         }
     }
 
@@ -614,6 +615,7 @@ impl UiPresentationRuntime {
         };
         if state.saved.unassign_control_from_layer(&id) {
             Self::invalidate_touch_layout_editor(state);
+            self.update_selected_touch_event_label();
         }
     }
 
@@ -629,6 +631,7 @@ impl UiPresentationRuntime {
         };
         if state.saved.assign_to_active_layer(&id) {
             Self::invalidate_touch_layout_editor(state);
+            self.update_selected_touch_event_label();
         }
     }
 
