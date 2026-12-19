@@ -178,7 +178,10 @@ mod structural_tests {
         hud.cards.push(added);
         history.record(&hud, &hidden, false);
         history.step(false, &mut hud, &mut hidden).unwrap();
-        assert_eq!(hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(), ["base"]);
+        assert_eq!(
+            hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
+            ["base"]
+        );
         history.step(true, &mut hud, &mut hidden).unwrap();
         assert_eq!(
             hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),

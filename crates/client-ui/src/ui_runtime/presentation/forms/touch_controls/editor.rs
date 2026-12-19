@@ -222,8 +222,7 @@ impl UiPresentationRuntime {
                     .reflow_factory(&cards)
                     .expect("measured touch controls retain their identities");
             } else {
-                self.screens.touch.editor_saved =
-                    Some(self.screens.touch.saved.clone());
+                self.screens.touch.editor_saved = Some(self.screens.touch.saved.clone());
                 self.screens.touch.editor = Some(
                     mod_ui::HudEditor::new(&Hud {
                         cards,
@@ -353,11 +352,11 @@ impl UiPresentationRuntime {
         while state
             .saved
             .text_boxes()
-            .contains_key(&format!("text{serial}"))
+            .contains_key(&format!("text_{serial:04}"))
         {
             serial += 1;
         }
-        let id = format!("text{serial}");
+        let id = format!("text_{serial:04}");
         let widget = TouchTextBox::default();
         if !state.saved.set_text_box(&id, widget.clone()) {
             return;
