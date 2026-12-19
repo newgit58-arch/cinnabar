@@ -429,7 +429,9 @@ impl UiPresentationRuntime {
     /// Applies a bounded style change to the selected authored text widget.
     fn adjust_selected_touch_text_box(&mut self, adjustment: TextBoxAdjustment) {
         let state = &mut self.screens.touch;
-        let Some(card_id) = state.editor.as_ref()
+        let Some(card_id) = state
+            .editor
+            .as_ref()
             .and_then(mod_ui::HudEditor::selected_card_id)
             .map(str::to_owned)
         else {
@@ -442,8 +444,12 @@ impl UiPresentationRuntime {
             return;
         };
         match adjustment {
-            TextBoxAdjustment::FontDown => widget.font_size = widget.font_size.saturating_sub(2).max(6),
-            TextBoxAdjustment::FontUp => widget.font_size = widget.font_size.saturating_add(2).min(48),
+            TextBoxAdjustment::FontDown => {
+                widget.font_size = widget.font_size.saturating_sub(2).max(6)
+            }
+            TextBoxAdjustment::FontUp => {
+                widget.font_size = widget.font_size.saturating_add(2).min(48)
+            }
             TextBoxAdjustment::Background => {
                 widget.background = if widget.background[3] > 0 {
                     [0, 0, 0, 0]
