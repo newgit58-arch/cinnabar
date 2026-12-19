@@ -838,7 +838,8 @@ mod tests {
         assert!(layout.create_profile("Driving"));
         assert!(layout.toggle_active_layer_visibility());
         assert_eq!(layout.layers()["Vehicle"], false);
-        assert!(layout.create_layer("Combat"));
+        assert!(layout.create_profile("Combat"));
+        assert!(layout.create_layer("CombatLayer"));
         assert!(layout.assign_to_active_layer("attack"));
         assert!(layout.switch_profile("Driving"));
         assert_eq!(layout.assigned_layer("jump"), Some("Vehicle"));
@@ -856,6 +857,7 @@ mod tests {
         assert!(layout.select_layer("Vehicle"));
         assert!(layout.create_profile("Profile"));
         assert!(layout.select_layer("Combat"));
+        assert!(layout.create_profile("Other"));
         assert!(layout.switch_profile("Profile"));
         assert_eq!(layout.active_layer(), Some("Vehicle"));
     }
