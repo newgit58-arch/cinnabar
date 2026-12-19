@@ -138,6 +138,13 @@ impl UiPresentationRuntime {
                     let mods = &self.screens.touch.mod_buttons;
                     let key = mod_buttons::placement_name(mods, name)?;
                     let button = mod_buttons::slot(name).and_then(|slot| mods.get(slot));
+                    let custom_button = custom_buttons::slot(name).and_then(|slot| {
+                        self.screens
+                            .touch
+                            .custom_buttons
+                            .iter()
+                            .find(|button| button.slot == slot)
+                    });
                     let anchor = button.map_or_else(
                         || *anchors.get(name).expect("authored touch control anchor"),
                         |button| button.anchor,
@@ -156,7 +163,10 @@ impl UiPresentationRuntime {
                     let saved = view.settings_options.touch_layout();
                     Some(Card {
                         editor_label: button.map_or_else(
-                            || builtin_label(name).into(),
+                            || custom_button.map_or_else(
+                                || builtin_label(name).into(),
+                                |button| button.label.to_owned(),
+                            ),
                             |button| button.label.clone(),
                         ),
                         position: saved.position(&key),
@@ -313,7 +323,8 @@ impl UiPresentationRuntime {
             // Placements of mod buttons not presented now survive the replacement.
             let mut layout = self.screens.touch.saved.clone();
             layout.retain(|name| {
-                ui::mod_touch::is_placement_name(name)
+                (ui::mod_touch::is_placement_name(name)
+                    || launcher::menu::settings_options::touch_layout::is_custom_placement_name(name))
                     && !result
                         .placements
                         .iter()
@@ -365,6 +376,11 @@ impl UiPresentationRuntime {
             }
             layout
         });
+        if let Some(layout) = &layout {
+            self.screens.touch.saved = layout.clone();
+            self.screens.touch.base = None;
+            self.screens.touch.base_viewport = None;
+        }
         self.close_touch_editor();
         Some(layout)
     }
