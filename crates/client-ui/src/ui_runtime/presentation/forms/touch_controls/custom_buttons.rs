@@ -65,6 +65,19 @@ pub(super) fn append_nodes(
                 "$text_color": color(style.text_color),
                 "$pressed_text_color": color(style.pressed_text_color),
                 "$font_scale": f32::from(style.font_size) / 14.0,
+                "$border_color": color(style.border_color),
+                "$border_offset": style.border_width,
+                "$border_inset": if style.border_width == 0 {
+                    "100%".to_owned()
+                } else {
+                    format!("100% - {}px", style.border_width * 2)
+                },
+                "$corner_radius": style.corner_radius,
+                "$pressed_size": format!(
+                    "{}% - {}px",
+                    style.pressed_scale,
+                    style.border_width * 2
+                ),
             }
         }));
     }
