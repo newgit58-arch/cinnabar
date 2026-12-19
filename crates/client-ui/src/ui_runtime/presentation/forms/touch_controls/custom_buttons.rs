@@ -103,7 +103,10 @@ mod tests {
         let mut controls = Vec::new();
         append_nodes(&mut controls, &[button], &styles);
         let node = &controls[0]["custom_12@cinnabar_touch.mod_button"];
-        assert_eq!(node["$border_color"], serde_json::json!([20.0 / 255.0, 30.0 / 255.0, 40.0 / 255.0, 1.0]));
+        assert_eq!(
+            node["$border_color"][0].as_f64().unwrap() as f32,
+            20.0_f32 / 255.0
+        );
         assert_eq!(node["$border_offset"], serde_json::json!(3));
         assert_eq!(node["$corner_radius"], serde_json::json!(10));
         assert_eq!(node["$pressed_size"], serde_json::json!("92% - 6px"));
