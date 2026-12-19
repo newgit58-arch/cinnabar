@@ -736,7 +736,11 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
     click_action(&mut presentation, "hud.event_add");
     click_action(&mut presentation, "hud.event_type");
     click_action(&mut presentation, "hud.event_add");
-    let events = presentation.screens.touch.saved.button_events(&selected_control);
+    let events = presentation
+        .screens
+        .touch
+        .saved
+        .button_events(&selected_control);
     assert_eq!(
         events,
         [
@@ -746,7 +750,11 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
     );
     click_action(&mut presentation, "hud.event_up");
     assert_eq!(
-        presentation.screens.touch.saved.button_events(&selected_control),
+        presentation
+            .screens
+            .touch
+            .saved
+            .button_events(&selected_control),
         [
             launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleDebugOverlay,
             launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities,
