@@ -1,4 +1,4 @@
-//! Bounded placement history, independent of guest-authored card content.
+//! Bounded placement and widget-structure history for the native editor.
 
 use super::*;
 use std::collections::{HashSet, VecDeque};
@@ -16,7 +16,7 @@ struct Layout {
 }
 
 impl Layout {
-    /// Captures authored placement values without cloning card content or native caches.
+    /// Captures bounded card structure and placement without cloning native caches.
     fn capture(hud: &Hud, hidden: &HashSet<String>, reset: bool) -> Self {
         Self {
             cards: hud.cards.clone(),
@@ -26,8 +26,9 @@ impl Layout {
         }
     }
 
-    /// Restores matching IDs while leaving republished content and newly added cards intact.
+    /// Restores the saved widget set, preserving live content for IDs that still exist.
     fn restore(&self, hud: &mut Hud, hidden: &mut HashSet<String>) -> bool {
+        hidden.clone_from(&self.hidden);
         let current = std::mem::take(&mut hud.cards);
         hud.cards = self
             .cards
@@ -45,11 +46,7 @@ impl Layout {
             if let Some(placement) = self.placements.iter().find(|p| p.id == card.id) {
                 resized |= card.scale != placement.scale;
                 placement.apply_to(card);
-                if self.hidden.contains(&card.id) {
-                    hidden.insert(card.id.clone());
-                } else {
-                    hidden.remove(&card.id);
-                }
+
             }
         }
         resized
@@ -154,5 +151,68 @@ impl HudEditor {
             self.reset = reset;
             self.persist(true);
         }
+    }
+}
+
+#[cfg(test)]
+mod structural_tests {
+    use super::*;
+
+    #[test]
+    fn undo_and_redo_restore_added_and_removed_widget_membership() {
+        let base = ui::mod_hud::Card {
+            id: "base".into(),
+            ..Default::default()
+        };
+        let added = ui::mod_hud::Card {
+            id: "textbox_text1".into(),
+            ..Default::default()
+        };
+        let mut hud = Hud {
+            cards: vec![base],
+            ..Hud::default()
+        };
+        let mut hidden = HashSet::new();
+        let mut history = History::new(&hud, &hidden);
+
+        hud.cards.push(added);
+        history.record(&hud, &hidden, false);
+        history.step(false, &mut hud, &mut hidden).unwrap();
+        assert_eq!(hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(), ["base"]);
+        history.step(true, &mut hud, &mut hidden).unwrap();
+        assert_eq!(
+            hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
+            ["base", "textbox_text1"]
+        );
+
+        hud.cards.retain(|card| card.id != "textbox_text1");
+        history.record(&hud, &hidden, false);
+        history.step(false, &mut hud, &mut hidden).unwrap();
+        assert_eq!(
+            hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
+            ["base", "textbox_text1"]
+        );
+        history.step(true, &mut hud, &mut hidden).unwrap();
+        assert_eq!(hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(), ["base"]);
+    }
+
+    #[test]
+    fn history_restores_hidden_state_without_stale_ids() {
+        let card = ui::mod_hud::Card {
+            id: "base".into(),
+            ..Default::default()
+        };
+        let mut hud = Hud {
+            cards: vec![card],
+            ..Hud::default()
+        };
+        let mut hidden = HashSet::from(["base".to_owned()]);
+        let mut history = History::new(&hud, &hidden);
+        hidden.clear();
+        history.record(&hud, &hidden, false);
+        history.step(false, &mut hud, &mut hidden).unwrap();
+        assert!(hidden.contains("base"));
+        history.step(true, &mut hud, &mut hidden).unwrap();
+        assert!(hidden.is_empty());
     }
 }
