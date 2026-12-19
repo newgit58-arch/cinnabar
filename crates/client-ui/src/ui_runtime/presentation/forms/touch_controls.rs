@@ -828,6 +828,54 @@ fn apply_joystick_style(
     }
 }
 
+fn apply_builtin_button_styles(
+    layout: &mut serde_json::Value,
+    styles: &std::collections::BTreeMap<
+        String,
+        launcher::menu::settings_options::touch_layout::TouchButtonStyle,
+    >,
+) {
+    let Some(controls) = layout["screen"]["controls"].as_array_mut() else {
+        return;
+    };
+    for node in controls {
+        let Some(object) = node.as_object_mut() else {
+            continue;
+        };
+        for (name, value) in object {
+            let Some(name) = name.strip_suffix("@cinnabar_touch.button") else {
+                continue;
+            };
+            let style = styles.get(name).copied().unwrap_or_default();
+            let color = |rgba: [u8; 4]| rgba.map(|channel| f32::from(channel) / 255.0);
+            let Some(button) = value.as_object_mut() else {
+                continue;
+            };
+            button.insert("$released_color".into(), serde_json::json!(color(style.released_color)));
+            button.insert("$pressed_color".into(), serde_json::json!(color(style.pressed_color)));
+            button.insert("$border_color".into(), serde_json::json!(color(style.border_color)));
+            button.insert("$border_offset".into(), serde_json::json!(style.border_width));
+            button.insert(
+                "$border_inset".into(),
+                serde_json::json!(if style.border_width == 0 {
+                    "100%".to_owned()
+                } else {
+                    format!("100% - {}px", style.border_width * 2)
+                }),
+            );
+            button.insert("$corner_radius".into(), serde_json::json!(style.corner_radius));
+            button.insert(
+                "$pressed_size".into(),
+                serde_json::json!(format!(
+                    "{}% - {}px",
+                    style.pressed_scale,
+                    style.border_width * 2
+                )),
+            );
+        }
+    }
+}
+
 fn layout_catalog(
     mod_buttons: &[ui::mod_touch::TouchButton],
     custom_buttons: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
@@ -845,6 +893,7 @@ fn layout_catalog(
     let mut layout: serde_json::Value =
         serde_json::from_slice(LAYOUT).expect("built-in touch layout parses");
     apply_joystick_style(&mut layout, joystick_style);
+    apply_builtin_button_styles(&mut layout, button_styles);
     let controls = layout["screen"]["controls"]
         .as_array_mut()
         .expect("touch controls array");
