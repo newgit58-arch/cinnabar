@@ -556,20 +556,43 @@ impl TouchLayout {
         true
     }
 
-    /// Removes the last event from a sequence.
-    pub fn remove_last_button_event(&mut self, control: &str) -> bool {
+    /// Removes one event from a sequence by its zero-based position.
+    pub fn remove_button_event(&mut self, control: &str, index: usize) -> bool {
         let empty = {
             let Some(events) = self.button_events.get_mut(control) else {
                 return false;
             };
-            if events.pop().is_none() {
+            if index >= events.len() {
                 return false;
             }
+            events.remove(index);
             events.is_empty()
         };
         if empty {
             self.button_events.remove(control);
         }
+        self.sync_active_profile();
+        true
+    }
+
+    /// Removes the final event from a sequence for backwards-compatible callers.
+    pub fn remove_last_button_event(&mut self, control: &str) -> bool {
+        let Some(index) = self.button_events.get(control).map(|events| events.len().saturating_sub(1)) else {
+            return false;
+        };
+        self.remove_button_event(control, index)
+    }
+
+    /// Reorders one event without changing the relative order of the others.
+    pub fn move_button_event(&mut self, control: &str, from: usize, to: usize) -> bool {
+        let Some(events) = self.button_events.get_mut(control) else {
+            return false;
+        };
+        if from >= events.len() || to >= events.len() || from == to {
+            return false;
+        }
+        let event = events.remove(from);
+        events.insert(to, event);
         self.sync_active_profile();
         true
     }
@@ -1198,6 +1221,25 @@ mod tests {
         assert_eq!(restored.profile_names().len(), MAX_TOUCH_LAYOUT_PROFILES);
         assert_eq!(restored.layers().len(), MAX_TOUCH_CONTROL_LAYERS);
         assert_eq!(restored.button_events("jump").len(), MAX_TOUCH_BUTTON_EVENTS);
+    }
+
+    #[test]
+    fn button_event_sequences_support_removal_and_reordering_by_position() {
+        let mut layout = TouchLayout::default();
+        let events = [
+            TouchButtonEvent::OpenChat,
+            TouchButtonEvent::OpenPause,
+            TouchButtonEvent::OpenEmotes,
+        ];
+        for event in events {
+            assert!(layout.add_button_event("jump", event));
+        }
+        assert!(layout.move_button_event("jump", 2, 0));
+        assert_eq!(layout.button_events("jump"), [events[2], events[0], events[1]]);
+        assert!(layout.remove_button_event("jump", 1));
+        assert_eq!(layout.button_events("jump"), [events[2], events[1]]);
+        assert!(!layout.move_button_event("jump", 8, 0));
+        assert!(!layout.remove_button_event("jump", 8));
     }
 
 }
