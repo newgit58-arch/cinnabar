@@ -327,6 +327,7 @@ impl UiPresentationRuntime {
             TouchGameState, TouchLayerOperation,
         };
         let state = &self.screens.touch;
+        let preview = state.preview_operation.is_some() || state.preview_game_state.is_some();
         let operation = state.preview_operation.unwrap_or(state.actual_operation);
         let game_state = state.preview_game_state.unwrap_or(state.actual_game_state);
         let operation = match operation {
@@ -338,7 +339,7 @@ impl UiPresentationRuntime {
             TouchGameState::InGame => "In-Game",
             TouchGameState::InMenu => "In-Menu",
         };
-        format!("Preview: {operation} / {game_state}")
+        format!("{}: {operation} / {game_state}", if preview { "Preview" } else { "Live" })
     }
 
     /// Whether the touch mode replaces the crosshair with interacting where the finger is.
