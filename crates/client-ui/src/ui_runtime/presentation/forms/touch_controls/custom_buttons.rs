@@ -32,7 +32,10 @@ pub(super) fn pressed_binding(slot: usize) -> String {
 
 /// Appends configured user buttons using the same artwork and hit-region template as mod buttons.
 pub(super) fn append_nodes(controls: &mut Vec<serde_json::Value>, buttons: &[CustomTouchButton]) {
-    for button in buttons.iter().filter(|button| button.slot < MAX_CUSTOM_TOUCH_BUTTONS) {
+    for button in buttons
+        .iter()
+        .filter(|button| button.slot < MAX_CUSTOM_TOUCH_BUTTONS)
+    {
         // Each new button is placed to the left of the previous one; the layout editor can
         // subsequently move and resize every slot independently.
         let offset = [-145.0 + button.slot as f32 * 38.0, 64.0];
