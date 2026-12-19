@@ -13,6 +13,9 @@ const SCALE_UNITS: f32 = 1_000.;
 /// Mod button placements kept for mods that are not loaded, beyond which later names drop.
 const MAX_MOD_PLACEMENTS: usize = 64;
 pub const MAX_TEXT_BOXES: usize = 32;
+pub const MAX_TOUCH_LAYOUT_PROFILES: usize = 64;
+pub const MAX_TOUCH_CONTROL_LAYERS: usize = 64;
+pub const MAX_TOUCH_BUTTON_EVENTS: usize = 64;
 pub const MAX_TEXT_BOX_ID_BYTES: usize = 32;
 pub const MAX_CUSTOM_TOUCH_BUTTONS: usize = (u16::MAX - 80) as usize;
 
@@ -374,7 +377,7 @@ impl TouchLayout {
         let name = name.trim();
         if !valid_profile_name(name)
             || self.profiles.contains_key(name)
-            || self.profiles.len() >= 12
+            || self.profiles.len() >= MAX_TOUCH_LAYOUT_PROFILES
         {
             return false;
         }
@@ -459,7 +462,7 @@ impl TouchLayout {
     /// Creates a visible layer and selects it.
     pub fn create_layer(&mut self, name: &str) -> bool {
         let name = name.trim();
-        if !valid_profile_name(name) || self.layers.contains_key(name) || self.layers.len() >= 16 {
+        if !valid_profile_name(name) || self.layers.contains_key(name) || self.layers.len() >= MAX_TOUCH_CONTROL_LAYERS {
             return false;
         }
         self.layers.insert(name.to_owned(), true);
@@ -545,7 +548,7 @@ impl TouchLayout {
             return false;
         }
         let events = self.button_events.entry(control.to_owned()).or_default();
-        if events.len() >= 8 {
+        if events.len() >= MAX_TOUCH_BUTTON_EVENTS {
             return false;
         }
         events.push(event);
@@ -682,7 +685,7 @@ impl TouchLayout {
                     .joystick_sensitivity
                     .is_none_or(|value| (25..=200).contains(&value))
                 && profile.button_events.iter().all(|(control, events)| {
-                    !control.is_empty() && control.len() <= 96 && events.len() <= 8
+                    !control.is_empty() && control.len() <= 96 && events.len() <= MAX_TOUCH_BUTTON_EVENTS
                 })
         });
         self.layers.retain(|name, _| valid_profile_name(name));
@@ -706,7 +709,7 @@ impl TouchLayout {
             .joystick_sensitivity
             .filter(|value| (25..=200).contains(value));
         self.button_events.retain(|control, events| {
-            !control.is_empty() && control.len() <= 96 && events.len() <= 8
+            !control.is_empty() && control.len() <= 96 && events.len() <= MAX_TOUCH_BUTTON_EVENTS
         });
         if self
             .active_profile
@@ -1164,4 +1167,28 @@ mod tests {
         assert_eq!(decoded.touch_layout().scale("custom_1"), 1.5);
         assert_eq!(decoded.touch_layout().position("custom_99"), None);
     }
+    #[test]
+    fn layout_profiles_layers_and_event_sequences_preserve_their_full_supported_capacity() {
+        let mut layout = TouchLayout::default();
+        for index in 0..MAX_TOUCH_CONTROL_LAYERS {
+            assert!(layout.create_layer(&format!("Layer {index}")));
+        }
+        for index in 0..MAX_TOUCH_BUTTON_EVENTS {
+            assert!(layout.add_button_event(
+                "jump",
+                TouchButtonEvent::from_index((index % 7) as u8),
+            ));
+        }
+        for index in 0..MAX_TOUCH_LAYOUT_PROFILES {
+            assert!(layout.create_profile(&format!("Layout {index}")));
+        }
+        let mut options = SettingsOptions::default();
+        options.set_touch_layout(layout);
+        let decoded = SettingsOptions::decode(&serde_json::to_vec(&options).unwrap()).unwrap();
+        let restored = decoded.touch_layout();
+        assert_eq!(restored.profile_names().len(), MAX_TOUCH_LAYOUT_PROFILES);
+        assert_eq!(restored.layers().len(), MAX_TOUCH_CONTROL_LAYERS);
+        assert_eq!(restored.button_events("jump").len(), MAX_TOUCH_BUTTON_EVENTS);
+    }
+
 }
