@@ -108,6 +108,21 @@ impl HudEditor {
         true
     }
 
+    /// Updates a selected card's editor-only caption, without changing gameplay data.
+    pub fn set_card_editor_label(&mut self, id: &str, label: &str) -> bool {
+        let Some(card) = self.draft.cards.iter_mut().find(|card| card.id == id) else {
+            return false;
+        };
+        if card.editor_label == label {
+            return false;
+        }
+        card.editor_label = label.to_owned();
+        self.catalog = None;
+        self.frame = None;
+        self.data_dirty = true;
+        true
+    }
+
     /// Shows or hides the editor's compact text keyboard without recording a layout edit.
     pub fn set_text_keyboard(&mut self, visible: bool) {
         if self.draft.text_keyboard != visible {

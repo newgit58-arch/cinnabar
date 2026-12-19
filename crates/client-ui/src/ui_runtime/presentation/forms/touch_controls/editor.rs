@@ -365,6 +365,29 @@ impl UiPresentationRuntime {
                     self.backspace_selected_touch_text_box();
                     return;
                 }
+                Some("hud.event_type") => {
+                    self.screens.touch.selected_event_kind =
+                        (self.screens.touch.selected_event_kind + 1) % 6;
+                    self.update_selected_touch_event_label();
+                    return;
+                }
+                Some("hud.event_add") => {
+                    self.add_selected_touch_button_event();
+                    return;
+                }
+                Some("hud.event_delete") => {
+                    let state = &mut self.screens.touch;
+                    let Some(id) = state.editor.as_ref()
+                        .and_then(mod_ui::HudEditor::selected_card_id)
+                        .map(str::to_owned)
+                    else {
+                        return;
+                    };
+                    if state.saved.remove_last_button_event(&id) {
+                        self.update_selected_touch_event_label();
+                    }
+                    return;
+                }
                 Some("hud.text_done") => {
                     let state = &mut self.screens.touch;
                     state.text_edit_mode = false;
@@ -546,6 +569,71 @@ impl UiPresentationRuntime {
         };
         if state.saved.assign_to_active_layer(&id) {
             Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    fn add_selected_touch_button_event(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let event = launcher::menu::settings_options::touch_layout::TouchButtonEvent::from_index(
+            state.selected_event_kind,
+        );
+        if state.saved.add_button_event(&id, event) {
+            self.update_selected_touch_event_label();
+        }
+    }
+
+    fn update_selected_touch_event_label(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let Some(card) = state
+            .editor
+            .as_ref()
+            .and_then(|editor| editor.draft().cards.iter().find(|card| card.id == id))
+        else {
+            return;
+        };
+        let base = card
+            .editor_label
+            .split(" [Events:")
+            .next()
+            .unwrap_or(&card.editor_label)
+            .split(" [Next:")
+            .next()
+            .unwrap_or(&card.editor_label)
+            .to_owned();
+        let sequence = state
+            .saved
+            .button_events(&id)
+            .iter()
+            .map(|event| event.label())
+            .collect::<Vec<_>>()
+            .join(" → ");
+        let next = launcher::menu::settings_options::touch_layout::TouchButtonEvent::from_index(
+            state.selected_event_kind,
+        )
+        .label();
+        let label = if sequence.is_empty() {
+            format!("{base} [Next: {next}]")
+        } else {
+            format!("{base} [Events: {sequence}] [Next: {next}]")
+        };
+        if let Some(editor) = &mut state.editor {
+            editor.set_card_editor_label(&id, &label);
         }
     }
 

@@ -35,6 +35,8 @@ struct TouchFrame {
     pressed: Vec<u16>,
     /// Mod buttons whose finger lifted inside them, in completion order.
     mod_taps: Vec<u16>,
+    /// All configured controls that completed a tap, in touch-event order.
+    completed_taps: Vec<(u64, u16)>,
     /// Fingers cancelled this frame, whose ids may already carry a new press.
     cancelled: Vec<u64>,
 }
@@ -115,6 +117,7 @@ fn apply_touch_events(
                     {
                         if region(position).map(|hit| hit.hit_id) == Some(hit_id) {
                             frame.mod_taps.push(hit_id);
+                            frame.completed_taps.push((id, hit_id));
                         }
                         continue;
                     }
@@ -122,6 +125,12 @@ fn apply_touch_events(
                     frame
                         .lifted
                         .retain(|earlier: &TouchContact| earlier.contact_id != id);
+                    frame
+                        .completed_taps
+                        .retain(|(contact_id, _)| *contact_id != id);
+                    if let Some(hit_id) = sample.hit_id {
+                        frame.completed_taps.push((id, hit_id));
+                    }
                     frame.lifted.push(sample);
                 }
             }
@@ -272,6 +281,7 @@ pub(crate) fn drive_gameplay_touch_targets(
         mut lifted,
         pressed,
         mod_taps,
+        completed_taps,
         cancelled,
     } = match apply_touch_events(&mut state, events, |position| {
         presentation.gameplay_touch_region(position, size)

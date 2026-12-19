@@ -126,6 +126,35 @@ impl UiPresentationRuntime {
         self.screens.touch.saved.joystick_settings()
     }
 
+    /// Ordered tap events configured for a painted gameplay touch control.
+    pub fn touch_button_events(
+        &self,
+        hit_id: u16,
+    ) -> Vec<launcher::menu::settings_options::touch_layout::TouchButtonEvent> {
+        use launcher::menu::settings_options::touch_layout::custom_placement_name;
+        let state = &self.screens.touch;
+        let placement = state
+            .custom_buttons
+            .iter()
+            .find(|button| button.hit_id == hit_id)
+            .map(|button| custom_placement_name(button.slot))
+            .or_else(|| {
+                CONTROLS
+                    .iter()
+                    .find(|(_, control)| *control == hit_id)
+                    .map(|(name, _)| (*name).to_owned())
+            })
+            .or_else(|| {
+                touch::mod_button_slot(hit_id).and_then(|slot| {
+                    mod_buttons::placement_name(
+                        &state.mod_buttons,
+                        &mod_buttons::layout_name(slot),
+                    )
+                })
+            });
+        placement.map_or_else(Vec::new, |name| state.saved.button_events(&name).to_vec())
+    }
+
     /// Sets on-screen touch control opacity as a bounded percentage (`15..=100`).
     pub(super) fn set_touch_controls_opacity(&mut self, percent: u8) -> bool {
         let opacity = TouchOpacityPercent(percent.clamp(

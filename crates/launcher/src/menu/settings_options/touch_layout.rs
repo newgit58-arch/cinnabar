@@ -176,6 +176,44 @@ impl Default for TouchTextBox {
 }
 
 /// Explicit placements and authored text widgets. Flattening preserves the old placement JSON.
+/// Ordered actions run when a configured touch control completes a tap.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TouchButtonEvent {
+    ToggleUtilities,
+    ToggleDebugOverlay,
+    TogglePlayerList,
+    OpenEmotes,
+    OpenChat,
+    OpenPause,
+}
+
+impl TouchButtonEvent {
+    /// Stable short label used in the touch editor's selected-widget caption.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::ToggleUtilities => "Utilities",
+            Self::ToggleDebugOverlay => "Debug",
+            Self::TogglePlayerList => "Player List",
+            Self::OpenEmotes => "Emotes",
+            Self::OpenChat => "Chat",
+            Self::OpenPause => "Pause Menu",
+        }
+    }
+
+    /// Cycles the editor's event picker through supported actions.
+    pub const fn from_index(index: u8) -> Self {
+        match index % 6 {
+            0 => Self::ToggleUtilities,
+            1 => Self::ToggleDebugOverlay,
+            2 => Self::TogglePlayerList,
+            3 => Self::OpenEmotes,
+            4 => Self::OpenChat,
+            _ => Self::OpenPause,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TouchLayoutProfile {
@@ -193,6 +231,8 @@ struct TouchLayoutProfile {
     joystick_deadzone: Option<u8>,
     #[serde(default)]
     joystick_sensitivity: Option<u8>,
+    #[serde(default)]
+    button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -215,6 +255,8 @@ pub struct TouchLayout {
     joystick_deadzone: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     joystick_sensitivity: Option<u8>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
 }
 
 /// One control's fixed-point position and, when resized, its fixed-point scale.
@@ -344,6 +386,7 @@ impl TouchLayout {
                 active_layer: self.active_layer.clone(),
                 joystick_deadzone: self.joystick_deadzone,
                 joystick_sensitivity: self.joystick_sensitivity,
+                button_events: self.button_events.clone(),
             },
         );
         self.active_profile = Some(name.to_owned());
@@ -365,6 +408,7 @@ impl TouchLayout {
         self.assignments = target.assignments;
         self.joystick_deadzone = target.joystick_deadzone;
         self.joystick_sensitivity = target.joystick_sensitivity;
+        self.button_events = target.button_events;
         self.active_layer = target.active_layer;
         self.active_profile = Some(name.to_owned());
         true
@@ -478,6 +522,43 @@ impl TouchLayout {
         self.assignments.get(control).map(String::as_str)
     }
 
+    /// Ordered tap actions configured for a placement identity.
+    pub fn button_events(&self, control: &str) -> &[TouchButtonEvent] {
+        self.button_events.get(control).map_or(&[], Vec::as_slice)
+    }
+
+    /// Appends one event to a bounded ordered tap sequence.
+    pub fn add_button_event(&mut self, control: &str, event: TouchButtonEvent) -> bool {
+        if control.is_empty() || control.len() > 96 {
+            return false;
+        }
+        let events = self.button_events.entry(control.to_owned()).or_default();
+        if events.len() >= 8 {
+            return false;
+        }
+        events.push(event);
+        self.sync_active_profile();
+        true
+    }
+
+    /// Removes the last event from a sequence.
+    pub fn remove_last_button_event(&mut self, control: &str) -> bool {
+        let empty = {
+            let Some(events) = self.button_events.get_mut(control) else {
+                return false;
+            };
+            if events.pop().is_none() {
+                return false;
+            }
+            events.is_empty()
+        };
+        if empty {
+            self.button_events.remove(control);
+        }
+        self.sync_active_profile();
+        true
+    }
+
     /// Joystick deadzone and sensitivity as normalized fractions.
     pub fn joystick_settings(&self) -> (f32, f32) {
         (
@@ -587,6 +668,9 @@ impl TouchLayout {
                 && profile
                     .joystick_sensitivity
                     .is_none_or(|value| (25..=200).contains(&value))
+                && profile.button_events.iter().all(|(control, events)| {
+                    !control.is_empty() && control.len() <= 96 && events.len() <= 8
+                })
         });
         self.layers.retain(|name, _| valid_profile_name(name));
         if self.layers.len() > 16 {
@@ -608,6 +692,9 @@ impl TouchLayout {
         self.joystick_sensitivity = self
             .joystick_sensitivity
             .filter(|value| (25..=200).contains(value));
+        self.button_events.retain(|control, events| {
+            !control.is_empty() && control.len() <= 96 && events.len() <= 8
+        });
         if self
             .active_profile
             .as_ref()
@@ -878,6 +965,36 @@ mod tests {
         assert_eq!(layout.joystick_settings(), (0.5, 1.5));
         layout.reset_joystick_settings();
         assert_eq!(layout.joystick_settings(), (0.0, 1.0));
+    }
+
+    #[test]
+    fn touch_button_event_sequences_keep_order_and_roundtrip_per_profile() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.add_button_event("custom_0", TouchButtonEvent::ToggleUtilities));
+        assert!(layout.add_button_event("custom_0", TouchButtonEvent::OpenChat));
+        assert_eq!(
+            layout.button_events("custom_0"),
+            [
+                TouchButtonEvent::ToggleUtilities,
+                TouchButtonEvent::OpenChat
+            ]
+        );
+        assert!(layout.create_profile("Chat"));
+        assert!(layout.create_profile("Pause"));
+        assert!(layout.add_button_event("custom_0", TouchButtonEvent::OpenPause));
+        assert!(layout.switch_profile("Chat"));
+        assert_eq!(
+            layout.button_events("custom_0"),
+            [
+                TouchButtonEvent::ToggleUtilities,
+                TouchButtonEvent::OpenChat
+            ]
+        );
+        let decoded =
+            serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
+        assert_eq!(decoded.button_events("custom_0"), layout.button_events("custom_0"));
+        assert!(layout.remove_last_button_event("custom_0"));
+        assert_eq!(layout.button_events("custom_0").len(), 1);
     }
 
     #[test]
