@@ -340,7 +340,11 @@ mod tests {
         assert!(options.set_custom_touch_button(8, 5));
         assert!(options.set_custom_touch_button(127, 33));
         assert_eq!(
-            options.custom_touch_buttons().iter().map(|button| button.slot).collect::<Vec<_>>(),
+            options
+                .custom_touch_buttons()
+                .iter()
+                .map(|button| button.slot)
+                .collect::<Vec<_>>(),
             vec![8, 127]
         );
         assert!(options.set_custom_touch_button(8, 0));
