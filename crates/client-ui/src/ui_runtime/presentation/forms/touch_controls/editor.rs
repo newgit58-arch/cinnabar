@@ -135,8 +135,8 @@ impl UiPresentationRuntime {
                     let pressed = hit.pressed.as_deref()?;
                     let id = control_id(Some(pressed));
                     let text_id = text_box_id(Some(pressed));
-                    let text_box = text_id
-                        .and_then(|id| self.screens.touch.saved.text_boxes().get(id));
+                    let text_box =
+                        text_id.and_then(|id| self.screens.touch.saved.text_boxes().get(id));
                     if id.is_some_and(|id| !placeable_control(id))
                         || (id.is_none() && text_box.is_none())
                     {
@@ -146,7 +146,9 @@ impl UiPresentationRuntime {
                     let viewport = self.screens.touch.base_viewport.expect("measured viewport");
                     let mods = &self.screens.touch.mod_buttons;
                     let key = text_id
-                        .map(launcher::menu::settings_options::touch_layout::text_box_placement_name)
+                        .map(
+                            launcher::menu::settings_options::touch_layout::text_box_placement_name,
+                        )
                         .or_else(|| mod_buttons::placement_name(mods, name))?;
                     let button = mod_buttons::slot(name).and_then(|slot| mods.get(slot));
                     let custom_button = custom_buttons::slot(name).and_then(|slot| {
@@ -187,10 +189,12 @@ impl UiPresentationRuntime {
                         editor_label: button.map_or_else(
                             || {
                                 custom_button.map_or_else(
-                                    || text_box.map_or_else(
-                                        || builtin_label(name).into(),
-                                        |widget| widget.label.clone(),
-                                    ),
+                                    || {
+                                        text_box.map_or_else(
+                                            || builtin_label(name).into(),
+                                            |widget| widget.label.clone(),
+                                        )
+                                    },
                                     |button| button.label.to_owned(),
                                 )
                             },
