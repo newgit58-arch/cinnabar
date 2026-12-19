@@ -29,7 +29,6 @@ fn setup_mode(
     };
     presentation.set_touch_control_mode(mode);
     let runtime = pack_harness::menu_runtime();
-    runtime.set_control_settings(Arc::new(settings.clone()));
     let mut view = MenuView::new(true, "Player".into());
     view.screen = MenuScreen::Settings;
     view.touch_available = true;
@@ -567,7 +566,7 @@ fn custom_touch_buttons_are_editable_and_persist_their_placement() {
     let Some(mut presentation) = pack_harness::engine_presentation() else {
         return;
     };
-    let mut runtime = pack_harness::menu_runtime();
+    let runtime = pack_harness::menu_runtime();
     let mut settings = SettingsOptions::default();
     assert!(settings.set(
         launcher::menu::settings_options::SettingId::TouchButton1Key.index(),
@@ -602,7 +601,6 @@ fn custom_touch_buttons_are_editable_and_persist_their_placement() {
     presentation.set_menu_view(None);
     presentation.enable_touch_controls(true);
     presentation.screens.touch.saved = decoded.touch_layout().clone();
-    runtime.set_control_settings(Arc::new(decoded.clone()));
     paint_overlay(&mut presentation, &runtime, [1280, 720]);
     let hit = presentation
         .screens
