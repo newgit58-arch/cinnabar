@@ -24,7 +24,7 @@ fn button(action: &str, size: [f64; 2], offset: [f64; 2], controls: Vec<Value>) 
         "button_mappings":[{"from_button_id":"button.menu_select","to_button_id":action,"mapping_type":"pressed"}]})
 }
 
-const TEXT_KEYBOARD_ROWS: [&[(&str, &str)]; 3] = [
+const TEXT_KEYBOARD_ROWS: [&[(&str, &str)]; 4] = [
     &[
         ("text_key_Q", "Q"),
         ("text_key_W", "W"),
@@ -69,6 +69,17 @@ const TEXT_KEYBOARD_ROWS: [&[(&str, &str)]; 3] = [
         ("text_key_3", "3"),
         ("text_key_4", "4"),
         ("text_key_5", "5"),
+        ("text_row_next", "Next"),
+        ("text_space", "Space"),
+        ("text_backspace", "Back"),
+        ("text_done", "Done"),
+    ],
+    &[
+        ("text_key_6", "6"),
+        ("text_key_7", "7"),
+        ("text_key_8", "8"),
+        ("text_key_9", "9"),
+        ("text_key_0", "0"),
         ("text_row_next", "Next"),
         ("text_space", "Space"),
         ("text_backspace", "Back"),
@@ -273,7 +284,7 @@ pub(super) fn catalog(
         controls.push(named(&format!("surface@{}", surface.screen), json!({})));
     } else {
         let actions: &[(&str, &str)] = if hud.text_keyboard {
-            TEXT_KEYBOARD_ROWS[usize::from(hud.text_keyboard_row.min(2))]
+            TEXT_KEYBOARD_ROWS[usize::from(hud.text_keyboard_row.min(3))]
         } else if hud.allow_text_box_tools && hud.autosave {
             &[
                 ("close", "Done"),

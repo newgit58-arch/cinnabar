@@ -136,7 +136,7 @@ impl HudEditor {
 
     /// Selects one of the three rows in the compact text keyboard.
     pub fn set_text_keyboard_row(&mut self, row: u8) {
-        let row = row % 3;
+        let row = row % 4;
         if self.draft.text_keyboard_row != row {
             self.draft.text_keyboard_row = row;
             self.catalog = None;
