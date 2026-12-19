@@ -272,7 +272,8 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
 
     // Keyboard and mouse buttons remain available in touch mode even when there is no
     // captured desktop cursor. Relative mouse motion still requires cursor capture.
-    let keyboard_mouse = gates.controllers_and_touch
+    let keyboard_mouse = gates
+        .controllers_and_touch
         .then(|| {
             let mut keyboard_keys = keys
                 .get_pressed()
@@ -372,8 +373,7 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
     let height = window.height().max(1.0);
     let bounded_touches =
         select_lowest_by_key(touches.iter(), MAX_TOUCH_CONTACTS, |touch| touch.id());
-    touch_targets
-        .retain_active_contacts(bounded_touches.samples.iter().map(|touch| touch.id()));
+    touch_targets.retain_active_contacts(bounded_touches.samples.iter().map(|touch| touch.id()));
     let mut contacts = Vec::with_capacity(bounded_touches.samples.len());
     for touch in bounded_touches.samples {
         let contact = TouchContact {
