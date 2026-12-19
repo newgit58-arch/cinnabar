@@ -787,30 +787,38 @@ fn touch_editor_can_condition_layer_visibility_on_control_mode() {
     };
     click_action(&mut presentation, "hud.layer_add");
     paint(&mut presentation, &runtime, [1280, 720]);
-    assert!(presentation
-        .screens
-        .touch
-        .saved
-        .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Touch));
+    assert!(
+        presentation
+            .screens
+            .touch
+            .saved
+            .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Touch)
+    );
     click_action(&mut presentation, "hud.layer_mode");
     paint(&mut presentation, &runtime, [1280, 720]);
     click_action(&mut presentation, "hud.layer_mode");
-    assert!(!presentation
-        .screens
-        .touch
-        .saved
-        .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Touch));
-    assert!(presentation
-        .screens
-        .touch
-        .saved
-        .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Classic));
+    assert!(
+        !presentation
+            .screens
+            .touch
+            .saved
+            .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Touch)
+    );
+    assert!(
+        presentation
+            .screens
+            .touch
+            .saved
+            .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Classic)
+    );
     click_action(&mut presentation, "hud.layer_toggle");
-    assert!(!presentation
-        .screens
-        .touch
-        .saved
-        .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Classic));
+    assert!(
+        !presentation
+            .screens
+            .touch
+            .saved
+            .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Classic)
+    );
 }
 
 #[test]
@@ -834,8 +842,5 @@ fn touch_editor_renames_layers_with_the_on_screen_keyboard() {
         click_action(&mut presentation, key);
     }
     click_action(&mut presentation, "hud.text_done");
-    assert_eq!(
-        presentation.screens.touch.saved.active_layer(),
-        Some("QWE")
-    );
+    assert_eq!(presentation.screens.touch.saved.active_layer(), Some("QWE"));
 }
