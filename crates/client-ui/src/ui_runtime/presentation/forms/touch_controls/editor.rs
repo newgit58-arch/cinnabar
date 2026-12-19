@@ -330,6 +330,18 @@ impl UiPresentationRuntime {
                     self.remove_selected_touch_text_box();
                     return;
                 }
+                Some("hud.font_down") => {
+                    self.adjust_selected_touch_text_box(TextBoxAdjustment::FontDown);
+                    return;
+                }
+                Some("hud.font_up") => {
+                    self.adjust_selected_touch_text_box(TextBoxAdjustment::FontUp);
+                    return;
+                }
+                Some("hud.text_bg") => {
+                    self.adjust_selected_touch_text_box(TextBoxAdjustment::Background);
+                    return;
+                }
                 _ => {}
             }
         }
@@ -407,6 +419,40 @@ impl UiPresentationRuntime {
                 .as_mut()
                 .is_some_and(|editor| editor.remove_card(&card_id))
         {
+            state.catalog = None;
+            state.base = None;
+            state.base_viewport = None;
+            state.editor_viewport = None;
+        }
+    }
+
+    /// Applies a bounded style change to the selected authored text widget.
+    fn adjust_selected_touch_text_box(&mut self, adjustment: TextBoxAdjustment) {
+        let state = &mut self.screens.touch;
+        let Some(card_id) = state.editor.as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let Some(id) = card_id.strip_prefix("textbox_") else {
+            return;
+        };
+        let Some(mut widget) = state.saved.text_boxes().get(id).cloned() else {
+            return;
+        };
+        match adjustment {
+            TextBoxAdjustment::FontDown => widget.font_size = widget.font_size.saturating_sub(2).max(6),
+            TextBoxAdjustment::FontUp => widget.font_size = widget.font_size.saturating_add(2).min(48),
+            TextBoxAdjustment::Background => {
+                widget.background = if widget.background[3] > 0 {
+                    [0, 0, 0, 0]
+                } else {
+                    [24, 28, 36, 210]
+                };
+            }
+        }
+        if state.saved.set_text_box(id, widget) {
             state.catalog = None;
             state.base = None;
             state.base_viewport = None;
@@ -560,6 +606,13 @@ impl UiPresentationRuntime {
         self.close_touch_editor();
         Some(layout)
     }
+}
+
+#[derive(Clone, Copy)]
+enum TextBoxAdjustment {
+    FontDown,
+    FontUp,
+    Background,
 }
 
 /// Editor captions of the authored controls.

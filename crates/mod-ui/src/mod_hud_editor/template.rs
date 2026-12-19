@@ -238,6 +238,9 @@ pub(super) fn catalog(
                 ("reset", "Reset"),
                 ("text_add", "Text +"),
                 ("text_delete", "Delete"),
+                ("font_down", "Font -"),
+                ("font_up", "Font +"),
+                ("text_bg", "Text BG"),
                 ("grid", "#grid_label"),
                 ("snap", "#snap_label"),
             ]
@@ -248,6 +251,9 @@ pub(super) fn catalog(
                 ("reset", "Reset"),
                 ("text_add", "Text +"),
                 ("text_delete", "Delete"),
+                ("font_down", "Font -"),
+                ("font_up", "Font +"),
+                ("text_bg", "Text BG"),
                 ("grid", "#grid_label"),
                 ("snap", "#snap_label"),
             ]
