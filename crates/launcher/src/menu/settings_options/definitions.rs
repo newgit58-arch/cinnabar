@@ -604,6 +604,14 @@ settings! {
         [(SettingPanel::Touch, 5)], [], None, None;
     TouchButton4Action => "touch_button_4_action", dropdown("Custom Touch Button 4", CUSTOM_TOUCH_ACTIONS, 0),
         [(SettingPanel::Touch, 6)], [], None, None;
+    TouchButton5Action => "touch_button_5_action", dropdown("Custom Touch Button 5", CUSTOM_TOUCH_ACTIONS, 0),
+        [(SettingPanel::Touch, 7)], [], None, None;
+    TouchButton6Action => "touch_button_6_action", dropdown("Custom Touch Button 6", CUSTOM_TOUCH_ACTIONS, 0),
+        [(SettingPanel::Touch, 8)], [], None, None;
+    TouchButton7Action => "touch_button_7_action", dropdown("Custom Touch Button 7", CUSTOM_TOUCH_ACTIONS, 0),
+        [(SettingPanel::Touch, 9)], [], None, None;
+    TouchButton8Action => "touch_button_8_action", dropdown("Custom Touch Button 8", CUSTOM_TOUCH_ACTIONS, 0),
+        [(SettingPanel::Touch, 10)], [], None, None;
     NametagBackgroundOpacity => "nametag_background_opacity", slider("options.nametagBackgroundOpacity", 0, 100, 25),
         [(SettingPanel::VideoCrosshair, 4)], [SettingsGroup::Video], None, None;
     CustomPackHotbar => "custom_pack_hotbar", toggle("Resource Pack Hotbar", true),
