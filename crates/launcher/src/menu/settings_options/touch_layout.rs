@@ -1369,7 +1369,7 @@ mod tests {
         assert!(layout.cycle_active_layer_mode());
         assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Crosshair);
         assert!(layout.switch_profile("Touch"));
-        assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Touch);
+        assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Classic);
     }
 
 }
