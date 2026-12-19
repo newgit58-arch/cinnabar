@@ -1744,6 +1744,7 @@ mod tests {
             TouchGameState::InGame
         ));
         assert!(layout.cycle_active_layer_visibility());
+        assert!(layout.cycle_active_layer_visibility());
         assert!(!layout.layer_visible_in_state(
             "Combat",
             TouchLayerOperation::Touch,
