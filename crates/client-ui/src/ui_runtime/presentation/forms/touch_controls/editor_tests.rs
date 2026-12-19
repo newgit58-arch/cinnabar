@@ -709,4 +709,44 @@ fn authored_text_widgets_accept_keyboard_text_edits_when_edit_mode_is_enabled() 
         presentation.screens.touch.saved.text_boxes()[&id].label,
         "TextA"
     );
+#[test]
+fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
+    let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
+        return;
+    };
+    let click_action = |presentation: &mut UiPresentationRuntime, action: &str| {
+        let [x, y, width, height] = presentation
+            .touch_editor_action_bounds(action)
+            .expect("event sequence action is visible");
+        let at = [x + width / 2.0, y + height / 2.0];
+        presentation.touch_editor_pointer(at, true, false);
+        presentation.touch_editor_pointer(at, false, false);
+    };
+    click_action(&mut presentation, "hud.event_add");
+    click_action(&mut presentation, "hud.event_type");
+    click_action(&mut presentation, "hud.event_add");
+    let events = presentation.screens.touch.saved.button_events("jump");
+    assert_eq!(
+        events,
+        [
+            launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities,
+            launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleDebugOverlay,
+        ]
+    );
+    click_action(&mut presentation, "hud.event_up");
+    assert_eq!(
+        presentation.screens.touch.saved.button_events("jump"),
+        [
+            launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleDebugOverlay,
+            launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities,
+        ]
+    );
+    click_action(&mut presentation, "hud.event_delete");
+    assert_eq!(
+        presentation.screens.touch.saved.button_events("jump"),
+        [launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities]
+    );
+    paint(&mut presentation, &runtime, [1280, 720]);
+}
+
 }
