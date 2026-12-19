@@ -593,7 +593,10 @@ fn custom_touch_buttons_are_editable_and_persist_their_placement() {
 
     settings.set_touch_layout(layout.clone());
     let decoded = SettingsOptions::decode(&serde_json::to_vec(&settings).unwrap()).unwrap();
-    assert_eq!(decoded.touch_layout().position("custom_0"), layout.position("custom_0"));
+    assert_eq!(
+        decoded.touch_layout().position("custom_0"),
+        layout.position("custom_0")
+    );
 
     presentation.set_menu_view(None);
     presentation.enable_touch_controls(true);
@@ -616,7 +619,10 @@ fn custom_touch_buttons_are_editable_and_persist_their_placement() {
         (frame.origin[1] + (hit.rect.y + hit.rect.h / 2.) as f32 * frame.scale) / 720.,
     ];
     assert_eq!(
-        presentation.gameplay_touch_region(at, [1280., 720.]).unwrap().hit_id,
+        presentation
+            .gameplay_touch_region(at, [1280., 720.])
+            .unwrap()
+            .hit_id,
         semantic_input::touch::custom_button(0).unwrap()
     );
 }
