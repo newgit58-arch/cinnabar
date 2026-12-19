@@ -188,6 +188,8 @@ struct TouchLayoutProfile {
     #[serde(default)]
     assignments: BTreeMap<String, String>,
     #[serde(default)]
+    active_layer: Option<String>,
+    #[serde(default)]
     joystick_deadzone: Option<u8>,
     #[serde(default)]
     joystick_sensitivity: Option<u8>,
@@ -339,6 +341,7 @@ impl TouchLayout {
                 text_boxes: self.text_boxes.clone(),
                 layers: self.layers.clone(),
                 assignments: self.assignments.clone(),
+                active_layer: self.active_layer.clone(),
                 joystick_deadzone: self.joystick_deadzone,
                 joystick_sensitivity: self.joystick_sensitivity,
             },
@@ -362,7 +365,7 @@ impl TouchLayout {
         self.assignments = target.assignments;
         self.joystick_deadzone = target.joystick_deadzone;
         self.joystick_sensitivity = target.joystick_sensitivity;
-        self.active_layer = None;
+        self.active_layer = target.active_layer;
         self.active_profile = Some(name.to_owned());
         true
     }
@@ -570,6 +573,14 @@ impl TouchLayout {
                 && profile.assignments.iter().all(|(control, layer)| {
                     !control.is_empty() && control.len() <= 96 && profile.layers.contains_key(layer)
                 })
+                && profile
+                    .active_layer
+                    .as_ref()
+                    .is_none_or(|layer| profile.layers.contains_key(layer))
+                && profile.joystick_deadzone.is_none_or(|value| value <= 50)
+                && profile
+                    .joystick_sensitivity
+                    .is_none_or(|value| (25..=200).contains(&value))
         });
         self.layers.retain(|name, _| valid_profile_name(name));
         if self.layers.len() > 16 {
