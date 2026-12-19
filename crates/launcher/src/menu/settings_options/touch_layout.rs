@@ -225,6 +225,22 @@ pub struct TouchButtonStyle {
     pub text_color: [u8; 4],
     pub pressed_text_color: [u8; 4],
     pub font_size: u8,
+    #[serde(default)]
+    pub border_color: [u8; 4],
+    #[serde(default)]
+    pub border_width: u8,
+    #[serde(default = "default_touch_button_corner_radius")]
+    pub corner_radius: u8,
+    #[serde(default = "default_touch_button_pressed_scale")]
+    pub pressed_scale: u8,
+}
+
+const fn default_touch_button_corner_radius() -> u8 {
+    8
+}
+
+const fn default_touch_button_pressed_scale() -> u8 {
+    100
 }
 
 impl Default for TouchButtonStyle {
@@ -235,12 +251,19 @@ impl Default for TouchButtonStyle {
             text_color: [0, 0, 0, 255],
             pressed_text_color: [230, 230, 230, 255],
             font_size: 14,
+            border_color: [0, 0, 0, 0],
+            border_width: 0,
+            corner_radius: default_touch_button_corner_radius(),
+            pressed_scale: default_touch_button_pressed_scale(),
         }
     }
 }
 
 fn valid_button_style(style: TouchButtonStyle) -> bool {
     (6..=32).contains(&style.font_size)
+        && style.border_width <= 8
+        && style.corner_radius <= 16
+        && (80..=100).contains(&style.pressed_scale)
 }
 
 /// Explicit placements, authored text widgets and per-button appearance. Flattening preserves the old placement JSON.
