@@ -37,6 +37,8 @@ const CONTROLS: &[(&str, u16)] = &[
     ("chat", touch::CHAT),
     ("utilities", touch::UTILITIES),
 ];
+const BUILTIN_BUTTON_STYLES: &[&str] =
+    &["sprint", "jump", "sneak", "attack", "use", "menu", "chat", "utilities"];
 const UTILITY_ACTIONS: &[(&str, u16)] = &[
     ("emote", touch::EMOTE),
     ("debug_overlay", touch::DEBUG_OVERLAY),
