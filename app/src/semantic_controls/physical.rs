@@ -264,7 +264,7 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
     let custom_buttons = ui
         .as_ref()
         .map(|ui| ui.0.custom_touch_buttons())
-        .unwrap_or_default();
+        .unwrap_or(&[]);
     if !gates.controllers_and_touch {
         touch_targets.release_all();
         return TranslatedDeviceFrame {
