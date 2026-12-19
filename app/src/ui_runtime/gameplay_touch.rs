@@ -457,8 +457,9 @@ pub(crate) fn drive_gameplay_touch_targets(
             }
             for (index, event) in presentation.touch_button_events(*hit_id).iter().enumerate() {
                 if *event == launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key
-                    && let Some(control) =
-                        parse_touch_event_key(&presentation.touch_button_event_value(*hit_id, index))
+                    && let Some(control) = parse_touch_event_key(
+                        &presentation.touch_button_event_value(*hit_id, index),
+                    )
                 {
                     targets.queue_key_pulse(control);
                 }
