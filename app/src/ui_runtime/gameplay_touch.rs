@@ -7,7 +7,7 @@ use bevy::{
         message::{MessageCursor, Messages},
         system::SystemParam,
     },
-    input::touch::{TouchInput, TouchPhase, Touches},
+    input::{mouse::{MouseScrollUnit, MouseWheel}, touch::{TouchInput, TouchPhase, Touches}},
     prelude::{Local, Query, Real, Res, ResMut, Time, With},
     window::{PrimaryWindow, Window},
 };
@@ -222,7 +222,8 @@ pub(crate) fn drive_gameplay_touch_targets(
     player: Option<ResMut<client_state::PlayerRuntime>>,
     mut menu: Option<ResMut<MenuRuntime>>,
     presentation: Option<ResMut<UiPresentationResource>>,
-    windows: Query<&Window, With<PrimaryWindow>>,
+    mut wheel_events: Option<ResMut<Messages<MouseWheel>>>,
+    windows: Query<(bevy::prelude::Entity, &Window), With<PrimaryWindow>>,
     mut state: Local<TouchControlState>,
     mut mod_button_epoch: Local<u64>,
     world: Option<Res<crate::runtime::world::ClientWorld>>,
@@ -240,13 +241,13 @@ pub(crate) fn drive_gameplay_touch_targets(
         return;
     };
     let gameplay = match (player.as_deref(), windows.single()) {
-        (Some(player), Ok(window)) => (window.focused
+        (Some(player), Ok((window_entity, window))) => (window.focused
             && !ui.ui_focused(player)
             && !menu.as_deref().is_some_and(MenuRuntime::is_visible))
-        .then_some(window),
+        .then_some((window_entity, window)),
         _ => None,
     };
-    let (Some(window), Some(mut player)) = (gameplay, player) else {
+    let (Some((window_entity, window)), Some(mut player)) = (gameplay, player) else {
         state.clear();
         world_touches.forget();
         presentation.set_touch_contacts(Vec::new());
@@ -372,6 +373,28 @@ pub(crate) fn drive_gameplay_touch_targets(
                     }
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleActiveLayerVisibility => {
                         presentation.toggle_touch_active_layer_visibility();
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::ScrollUp => {
+                        if let Some(events) = wheel_events.as_deref_mut() {
+                            events.write(MouseWheel {
+                                unit: MouseScrollUnit::Line,
+                                x: 0.0,
+                                y: 1.0,
+                                window: window_entity,
+                                phase: TouchPhase::Moved,
+                            });
+                        }
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::ScrollDown => {
+                        if let Some(events) = wheel_events.as_deref_mut() {
+                            events.write(MouseWheel {
+                                unit: MouseScrollUnit::Line,
+                                x: 0.0,
+                                y: -1.0,
+                                window: window_entity,
+                                phase: TouchPhase::Moved,
+                            });
+                        }
                     }
                 }
                 if terminal_event {
