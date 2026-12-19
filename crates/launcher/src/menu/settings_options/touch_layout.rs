@@ -12,6 +12,8 @@ const UNITS: f32 = 10_000.;
 const SCALE_UNITS: f32 = 1_000.;
 /// Mod button placements kept for mods that are not loaded, beyond which later names drop.
 const MAX_MOD_PLACEMENTS: usize = 64;
+pub const MAX_TEXT_BOXES: usize = 32;
+pub const MAX_TEXT_BOX_ID_BYTES: usize = 32;
 pub const MAX_CUSTOM_TOUCH_BUTTONS: usize = (u16::MAX - 80) as usize;
 
 /// A configured player-owned touch button, addressed by its stable slot.
@@ -98,6 +100,23 @@ pub fn custom_touch_control(value: i32) -> Option<(PhysicalControl, &'static str
     })
 }
 
+/// Stable placement identity for a player-created text box.
+pub fn text_box_placement_name(id: &str) -> String {
+    format!("textbox_{id}")
+}
+
+/// Validates a stable text-box identity.
+pub fn valid_text_box_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= MAX_TEXT_BOX_ID_BYTES
+        && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
+}
+
+/// Whether a placement key belongs to an authored text box.
+pub fn is_text_box_placement_name(name: &str) -> bool {
+    name.strip_prefix("textbox_").is_some_and(valid_text_box_id)
+}
+
 /// Stable placement identity for a player-created button.
 pub fn custom_placement_name(slot: usize) -> String {
     format!("custom_{slot}")
@@ -110,10 +129,39 @@ pub fn is_custom_placement_name(name: &str) -> bool {
         .is_some_and(|slot| slot < MAX_CUSTOM_TOUCH_BUTTONS)
 }
 
-/// Only explicit placements are stored; an empty map retains the authored touch layout.
+/// A player-authored text-only touch widget. It never dispatches gameplay input.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TouchTextBox {
+    pub label: String,
+    pub width: u16,
+    pub height: u16,
+    pub font_size: u16,
+    pub foreground: [u8; 4],
+    pub background: [u8; 4],
+}
+
+impl Default for TouchTextBox {
+    fn default() -> Self {
+        Self {
+            label: "Text".into(),
+            width: 96,
+            height: 28,
+            font_size: 14,
+            foreground: [255; 4],
+            background: [24, 28, 36, 210],
+        }
+    }
+}
+
+/// Explicit placements and authored text widgets. Flattening preserves the old placement JSON.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct TouchLayout(BTreeMap<String, Placement>);
+pub struct TouchLayout {
+    #[serde(flatten)]
+    placements: BTreeMap<String, Placement>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    text_boxes: BTreeMap<String, TouchTextBox>,
+}
 
 /// One control's fixed-point position and, when resized, its fixed-point scale.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -165,13 +213,13 @@ fn valid_scale(scale: u16) -> bool {
 impl TouchLayout {
     /// Reads a validated position as a fraction of travel after subtracting control size.
     pub fn position(&self, name: &str) -> Option<[f32; 2]> {
-        self.0
+        self.placements
             .get(name)
             .map(|placement| placement.position.map(|v| f32::from(v) / UNITS))
     }
     /// The control's uniform size multiplier; unplaced and unresized controls keep `1`.
     pub fn scale(&self, name: &str) -> f32 {
-        self.0
+        self.placements
             .get(name)
             .and_then(|placement| placement.scale)
             .map_or(1., |scale| f32::from(scale) / SCALE_UNITS)
@@ -191,7 +239,7 @@ impl TouchLayout {
             .all(|v| v.is_finite() && (0.0..=1.0).contains(&v))
             && scale.is_none_or(valid_scale)
         {
-            self.0.insert(
+            self.placements.insert(
                 name.to_owned(),
                 Placement {
                     position: position.map(|v| (v * UNITS).round() as u16),
@@ -202,26 +250,72 @@ impl TouchLayout {
     }
     /// Keeps only the placements whose names satisfy `keep`.
     pub fn retain(&mut self, mut keep: impl FnMut(&str) -> bool) {
-        self.0.retain(|name, _| keep(name));
+        self.placements.retain(|name, _| keep(name));
+    }
+
+    /// Read-only authored text widgets, keyed by stable IDs.
+    pub fn text_boxes(&self) -> &BTreeMap<String, TouchTextBox> {
+        &self.text_boxes
+    }
+
+    /// Adds or replaces a text widget after validating its ID and bounded style.
+    pub fn set_text_box(&mut self, id: &str, widget: TouchTextBox) -> bool {
+        if !valid_text_box_id(id)
+            || widget.label.trim().is_empty()
+            || widget.label.len() > 96
+            || !(8..=512).contains(&widget.width)
+            || !(8..=256).contains(&widget.height)
+            || !(6..=48).contains(&widget.font_size)
+            || (!self.text_boxes.contains_key(id) && self.text_boxes.len() >= MAX_TEXT_BOXES)
+        {
+            return false;
+        }
+        if self.text_boxes.get(id) == Some(&widget) {
+            return false;
+        }
+        self.text_boxes.insert(id.to_owned(), widget);
+        true
+    }
+
+    /// Removes a text widget and its saved placement.
+    pub fn remove_text_box(&mut self, id: &str) -> bool {
+        let removed = self.text_boxes.remove(id).is_some();
+        self.placements.remove(&text_box_placement_name(id));
+        removed
     }
     /// Removes obsolete control identities and malformed fixed-point coordinates, and resets
     /// out-of-range scales to the authored size. Mod button placements are kept by name,
     /// bounded, whether or not their mod is loaded.
     pub(super) fn validate(&mut self) {
-        if let Some(position) = self.0.remove("emote") {
-            self.0.entry("utilities".into()).or_insert(position);
+        if let Some(position) = self.placements.remove("emote") {
+            self.placements.entry("utilities".into()).or_insert(position);
         }
         let document: serde_json::Value =
             serde_json::from_slice(assets::TOUCH_LAYOUT).expect("built-in touch layout parses");
         let mut names = std::collections::BTreeSet::new();
         control_names(&document, &mut names);
+        self.text_boxes.retain(|id, widget| {
+            valid_text_box_id(id)
+                && !widget.label.trim().is_empty()
+                && widget.label.len() <= 96
+                && (8..=512).contains(&widget.width)
+                && (8..=256).contains(&widget.height)
+                && (6..=48).contains(&widget.font_size)
+        });
+        let text_box_ids: std::collections::BTreeSet<_> =
+            self.text_boxes.keys().map(String::as_str).collect();
         let mut mods = 0;
-        self.0.retain(|name, placement| {
+        self.placements.retain(|name, placement| {
             let known = if ui::mod_touch::is_placement_name(name) {
                 mods += 1;
                 mods <= MAX_MOD_PLACEMENTS
             } else {
-                name != "look" && (names.contains(name.as_str()) || is_custom_placement_name(name))
+                name != "look"
+                    && (names.contains(name.as_str())
+                        || is_custom_placement_name(name)
+                        || name
+                            .strip_prefix("textbox_")
+                            .is_some_and(|id| text_box_ids.contains(id)))
             };
             placement.scale = placement
                 .scale
@@ -334,6 +428,39 @@ impl SettingsOptions {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn authored_text_boxes_round_trip_with_legacy_flat_placements() {
+        let mut layout = TouchLayout::default();
+        layout.set("jump", [0.25, 0.5]);
+        assert!(layout.set_text_box("status", TouchTextBox {
+            label: "CPS: 12".into(),
+            width: 112,
+            height: 30,
+            font_size: 16,
+            foreground: [240, 245, 255, 255],
+            background: [12, 18, 28, 190],
+        }));
+        layout.set("textbox_status", [0.4, 0.7]);
+        let mut options = SettingsOptions::default();
+        options.set_touch_layout(layout);
+        let decoded = SettingsOptions::decode(&serde_json::to_vec(&options).unwrap()).unwrap();
+        assert_eq!(decoded.touch_layout().position("jump"), Some([0.25, 0.5]));
+        assert_eq!(decoded.touch_layout().position("textbox_status"), Some([0.4, 0.7]));
+        assert_eq!(decoded.touch_layout().text_boxes()["status"].label, "CPS: 12");
+    }
+
+    #[test]
+    fn authored_text_boxes_reject_invalid_definitions_and_remove_placements() {
+        let mut layout = TouchLayout::default();
+        assert!(!layout.set_text_box("../bad", TouchTextBox::default()));
+        assert!(!layout.set_text_box("empty", TouchTextBox { label: " ".into(), ..Default::default() }));
+        assert!(!layout.set_text_box("huge", TouchTextBox { width: u16::MAX, ..Default::default() }));
+        assert!(layout.set_text_box("status", TouchTextBox::default()));
+        layout.set("textbox_status", [0.5, 0.5]);
+        assert!(layout.remove_text_box("status"));
+        assert_eq!(layout.position("textbox_status"), None);
+    }
+
     #[test]
     fn custom_touch_buttons_support_sparse_slots_beyond_the_original_eight() {
         let mut options = SettingsOptions::default();

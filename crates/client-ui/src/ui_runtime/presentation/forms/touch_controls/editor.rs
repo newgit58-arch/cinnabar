@@ -17,7 +17,10 @@ pub(super) fn enable_placement(value: &mut serde_json::Value) {
             let control = object
                 .get("$control")
                 .and_then(serde_json::Value::as_str)
-                .filter(|name| control_id(Some(name)).is_some_and(placeable_control));
+                .filter(|name| {
+                    control_id(Some(name)).is_some_and(placeable_control)
+                        || text_box_id(Some(name)).is_some()
+                });
             let movement = object
                 .get("button_mappings")
                 .and_then(serde_json::Value::as_array)
@@ -129,14 +132,22 @@ impl UiPresentationRuntime {
                 .hits
                 .iter()
                 .filter_map(|hit| {
-                    let id = control_id(hit.pressed.as_deref())?;
-                    if !placeable_control(id) {
+                    let pressed = hit.pressed.as_deref()?;
+                    let id = control_id(Some(pressed));
+                    let text_id = text_box_id(Some(pressed));
+                    let text_box = text_id
+                        .and_then(|id| self.screens.touch.saved.text_boxes().get(id));
+                    if id.is_some_and(|id| !placeable_control(id))
+                        || (id.is_none() && text_box.is_none())
+                    {
                         return None;
                     }
-                    let name = hit.pressed.as_deref()?.strip_prefix("cinnabar.touch.")?;
+                    let name = pressed.strip_prefix("cinnabar.touch.")?;
                     let viewport = self.screens.touch.base_viewport.expect("measured viewport");
                     let mods = &self.screens.touch.mod_buttons;
-                    let key = mod_buttons::placement_name(mods, name)?;
+                    let key = text_id
+                        .map(launcher::menu::settings_options::touch_layout::text_box_placement_name)
+                        .or_else(|| mod_buttons::placement_name(mods, name))?;
                     let button = mod_buttons::slot(name).and_then(|slot| mods.get(slot));
                     let custom_button = custom_buttons::slot(name).and_then(|slot| {
                         self.screens
@@ -148,14 +159,20 @@ impl UiPresentationRuntime {
                     let anchor = button.map_or_else(
                         || {
                             custom_button.map_or_else(
-                                || *anchors.get(name).expect("authored touch control anchor"),
+                                || {
+                                    if text_box.is_some() {
+                                        ui::mod_hud::Anchor::TopCenter
+                                    } else {
+                                        *anchors.get(name).expect("authored touch control anchor")
+                                    }
+                                },
                                 |_| ui::mod_hud::Anchor::TopCenter,
                             )
                         },
                         |button| button.anchor,
                     );
                     // The factory position matches gameplay, which fits the D-pad on screen.
-                    let origin = if id == touch::DPAD {
+                    let origin = if id == Some(touch::DPAD) {
                         utilities::fit_inside(hit, viewport.0, viewport.1)
                     } else {
                         [hit.rect.x, hit.rect.y]
@@ -170,7 +187,10 @@ impl UiPresentationRuntime {
                         editor_label: button.map_or_else(
                             || {
                                 custom_button.map_or_else(
-                                    || builtin_label(name).into(),
+                                    || text_box.map_or_else(
+                                        || builtin_label(name).into(),
+                                        |widget| widget.label.clone(),
+                                    ),
                                     |button| button.label.to_owned(),
                                 )
                             },

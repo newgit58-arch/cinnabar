@@ -234,8 +234,12 @@ impl UiPresentationRuntime {
             Some(catalog) => Arc::clone(catalog),
             None => {
                 let catalog = Arc::new(
-                    layout_catalog(&state.mod_buttons, &state.custom_buttons)
-                        .expect("built-in touch layout parses"),
+                    layout_catalog(
+                        &state.mod_buttons,
+                        &state.custom_buttons,
+                        state.saved.text_boxes(),
+                    )
+                    .expect("built-in touch layout parses"),
                 );
                 state.catalog = Some(Arc::clone(&catalog));
                 catalog
@@ -340,6 +344,13 @@ impl UiPresentationRuntime {
                 .map(|(name, _)| (*name).to_owned())
                 .chain(slots)
                 .chain(custom_slots)
+                .chain(
+                    state
+                        .saved
+                        .text_boxes()
+                        .keys()
+                        .map(|id| format!("textbox_{id}")),
+                )
             {
                 base_data.set_global(editor::scale_binding(&name), Scalar::Num(1.));
             }
@@ -470,6 +481,10 @@ fn dpad_region(
 fn layout_catalog(
     mod_buttons: &[ui::mod_touch::TouchButton],
     custom_buttons: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
+    text_boxes: &std::collections::BTreeMap<
+        String,
+        launcher::menu::settings_options::touch_layout::TouchTextBox,
+    >,
 ) -> Result<Catalog, json_ui::LoadError> {
     let mut layout: serde_json::Value =
         serde_json::from_slice(LAYOUT).expect("built-in touch layout parses");
@@ -478,6 +493,46 @@ fn layout_catalog(
         .expect("touch controls array");
     mod_buttons::append_nodes(controls, mod_buttons);
     custom_buttons::append_nodes(controls, custom_buttons);
+    for (index, (id, widget)) in text_boxes.iter().enumerate() {
+        let foreground = widget.foreground.map(|channel| f32::from(channel) / 255.0);
+        let background = widget.background.map(|channel| f32::from(channel) / 255.0);
+        controls.push(serde_json::json!({
+            format!("textbox_{id}@cinnabar_touch.text_box"): {
+                "type": "button",
+                "$control": format!("cinnabar.touch.textbox.{id}"),
+                "size": [widget.width, widget.height],
+                "offset": [-48, 72 + index as i32 * 34],
+                "anchor_from": "top_middle",
+                "anchor_to": "top_middle",
+                "button_mappings": [{
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": format!("cinnabar.touch.textbox.{id}"),
+                    "mapping_type": "pressed"
+                }],
+                "controls": {
+                    "background": {
+                        "type": "image",
+                        "texture": "textures/ui/White",
+                        "size": ["100%", "100%"],
+                        "color": background,
+                        "alpha": background[3]
+                    },
+                    "label": {
+                        "type": "label",
+                        "text": widget.label,
+                        "localize": false,
+                        "font_scale_factor": f64::from(widget.font_size) / 14.0,
+                        "color": foreground,
+                        "shadow": true,
+                        "text_alignment": "center",
+                        "anchor_from": "center",
+                        "anchor_to": "center",
+                        "size": ["100%", "100%"]
+                    }
+                }
+            }
+        }));
+    }
     editor::enable_placement(&mut layout);
     let controls = layout["screen"]["controls"]
         .as_array_mut()
@@ -543,6 +598,11 @@ fn region_bounds(
             max: normalized(right, bottom),
         },
     })
+}
+
+/// A text-only editor widget has a hit target for placement, but no gameplay input identity.
+fn text_box_id(pressed: Option<&str>) -> Option<&str> {
+    pressed?.strip_prefix("cinnabar.touch.textbox.")
 }
 
 /// Only permanent controls and mod buttons participate in saved placement and the editor.

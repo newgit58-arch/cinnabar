@@ -95,7 +95,10 @@ pub(super) fn place_controls(
     for hit in base
         .hits
         .iter()
-        .filter(|hit| control_id(hit.pressed.as_deref()).is_some_and(placeable_control))
+        .filter(|hit| {
+            control_id(hit.pressed.as_deref()).is_some_and(placeable_control)
+                || text_box_id(hit.pressed.as_deref()).is_some()
+        })
     {
         let layout_name = hit
             .pressed
@@ -103,7 +106,10 @@ pub(super) fn place_controls(
             .unwrap()
             .strip_prefix("cinnabar.touch.")
             .unwrap();
-        let Some(name) = mod_buttons::placement_name(&state.mod_buttons, layout_name) else {
+        let name = text_box_id(hit.pressed.as_deref())
+            .map(launcher::menu::settings_options::touch_layout::text_box_placement_name)
+            .or_else(|| mod_buttons::placement_name(&state.mod_buttons, layout_name));
+        let Some(name) = name else {
             continue;
         };
         let (desired, scale) = if let Some(editor) = &state.editor {
@@ -140,9 +146,15 @@ pub(super) fn place_controls(
 
 /// The uniform scale `place_controls` reported for a painted control, or `1`.
 pub(super) fn scale_of(scales: &[(String, f64)], hit: &HitRegion) -> f64 {
-    hit.pressed
-        .as_deref()
-        .and_then(|pressed| pressed.strip_prefix("cinnabar.touch."))
+    let name = text_box_id(hit.pressed.as_deref())
+        .map(launcher::menu::settings_options::touch_layout::text_box_placement_name)
+        .or_else(|| {
+            hit.pressed
+                .as_deref()
+                .and_then(|pressed| pressed.strip_prefix("cinnabar.touch."))
+                .map(str::to_owned)
+        });
+    name.as_deref()
         .and_then(|name| scales.iter().find(|(scaled, _)| scaled == name))
         .map_or(1., |(_, scale)| *scale)
 }
