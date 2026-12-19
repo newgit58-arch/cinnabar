@@ -4,7 +4,7 @@ use super::SettingsOptions;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ui::mod_touch::TOUCH_CONTROL_SCALE;
-use semantic_input::Action;
+use semantic_input::PhysicalControl;
 
 /// Fixed-point resolution of persisted normalized positions.
 const UNITS: f32 = 10_000.;
@@ -19,39 +19,81 @@ pub const MAX_CUSTOM_TOUCH_BUTTONS: usize = 8;
 pub struct CustomTouchButton {
     pub slot: usize,
     pub hit_id: u16,
-    pub action: Action,
+    pub control: PhysicalControl,
     pub label: &'static str,
 }
 
-/// Maps the Touch settings dropdown index to the action routed by a custom button.
-pub fn custom_touch_action(value: i32) -> Option<(Action, &'static str)> {
+/// Maps a Touch settings dropdown index to a physical keyboard or mouse control.
+pub fn custom_touch_control(value: i32) -> Option<(PhysicalControl, &'static str)> {
+    use PhysicalControl::{KeyboardUsage as Key, MouseButton as Mouse};
     Some(match value {
-        1 => (Action::Jump, "Jump"),
-        2 => (Action::Attack, "Attack"),
-        3 => (Action::Use, "Use"),
-        4 => (Action::Sneak, "Sneak"),
-        5 => (Action::Sprint, "Sprint"),
-        6 => (Action::CyclePerspective, "Perspective"),
-        7 => (Action::Menu, "Pause"),
-        8 => (Action::Hotbar1, "Hotbar 1"),
-        9 => (Action::Hotbar2, "Hotbar 2"),
-        10 => (Action::Hotbar3, "Hotbar 3"),
-        11 => (Action::Hotbar4, "Hotbar 4"),
-        12 => (Action::Hotbar5, "Hotbar 5"),
-        13 => (Action::Hotbar6, "Hotbar 6"),
-        14 => (Action::Hotbar7, "Hotbar 7"),
-        15 => (Action::Hotbar8, "Hotbar 8"),
-        16 => (Action::Hotbar9, "Hotbar 9"),
-        17 => (Action::HotbarPrevious, "Previous Slot"),
-        18 => (Action::HotbarNext, "Next Slot"),
-        19 => (Action::PlayerList, "Player List"),
-        20 => (Action::Freelook, "Freelook"),
-        21 => (Action::PickItem, "Pick Block"),
-        22 => (Action::MoveForward, "Move Forward"),
-        23 => (Action::MoveBackward, "Move Backward"),
-        24 => (Action::MoveLeft, "Move Left"),
-        25 => (Action::MoveRight, "Move Right"),
-        26 => (Action::InteractWithToast, "Open Notification"),
+        1 => (Key(0x1a), "W"),
+        2 => (Key(0x04), "A"),
+        3 => (Key(0x16), "S"),
+        4 => (Key(0x07), "D"),
+        5 => (Key(0x2c), "Space"),
+        6 => (Key(0xe1), "Shift"),
+        7 => (Key(0xe0), "Ctrl"),
+        8 => (Key(0xe2), "Alt"),
+        9 => (Key(0x14), "Q"),
+        10 => (Key(0x08), "E"),
+        11 => (Key(0x09), "F"),
+        12 => (Key(0x15), "R"),
+        13 => (Key(0x17), "T"),
+        14 => (Key(0x0a), "G"),
+        15 => (Key(0x06), "C"),
+        16 => (Key(0x1b), "X"),
+        17 => (Key(0x1d), "Z"),
+        18 => (Key(0x19), "V"),
+        19 => (Key(0x05), "B"),
+        20 => (Key(0x1e), "1"),
+        21 => (Key(0x1f), "2"),
+        22 => (Key(0x20), "3"),
+        23 => (Key(0x21), "4"),
+        24 => (Key(0x22), "5"),
+        25 => (Key(0x23), "6"),
+        26 => (Key(0x24), "7"),
+        27 => (Key(0x25), "8"),
+        28 => (Key(0x26), "9"),
+        29 => (Key(0x27), "0"),
+        30 => (Key(0x28), "Enter"),
+        31 => (Key(0x2b), "Tab"),
+        32 => (Key(0x29), "Escape"),
+        33 => (Mouse(1), "Mouse Left"),
+        34 => (Mouse(2), "Mouse Right"),
+        35 => (Mouse(3), "Mouse Middle"),
+        36 => (Mouse(4), "Mouse 4"),
+        37 => (Mouse(5), "Mouse 5"),
+        38 => (Key(0x3a), "F1"),
+        39 => (Key(0x3b), "F2"),
+        40 => (Key(0x3c), "F3"),
+        41 => (Key(0x3d), "F4"),
+        42 => (Key(0x3e), "F5"),
+        43 => (Key(0x3f), "F6"),
+        44 => (Key(0x40), "F7"),
+        45 => (Key(0x41), "F8"),
+        46 => (Key(0x42), "F9"),
+        47 => (Key(0x43), "F10"),
+        48 => (Key(0x44), "F11"),
+        49 => (Key(0x45), "F12"),
+        50 => (Key(0x2a), "Backspace"),
+        51 => (Key(0x0c), "I"),
+        52 => (Key(0x12), "O"),
+        53 => (Key(0x13), "P"),
+        54 => (Key(0x0b), "H"),
+        55 => (Key(0x1c), "Y"),
+        56 => (Key(0x18), "U"),
+        57 => (Key(0x0d), "J"),
+        58 => (Key(0x0e), "K"),
+        59 => (Key(0x0f), "L"),
+        60 => (Key(0x10), "M"),
+        61 => (Key(0x11), "N"),
+        62 => (Key(0x52), "Arrow Up"),
+        63 => (Key(0x51), "Arrow Down"),
+        64 => (Key(0x50), "Arrow Left"),
+        65 => (Key(0x4f), "Arrow Right"),
+        66 => (Key(0x39), "Caps Lock"),
+        67 => (Key(0xe3), "Super"),
         _ => return None,
     })
 }
@@ -235,11 +277,11 @@ impl SettingsOptions {
             .into_iter()
             .enumerate()
             .filter_map(|(slot, setting)| {
-                let (action, label) = custom_touch_action(self.value(setting))?;
+                let (control, label) = custom_touch_control(self.value(setting))?;
                 Some(CustomTouchButton {
                     slot,
                     hit_id: semantic_input::touch::custom_button(slot)?,
-                    action,
+                    control,
                     label,
                 })
             })
