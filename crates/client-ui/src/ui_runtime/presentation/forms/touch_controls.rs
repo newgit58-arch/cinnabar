@@ -61,6 +61,10 @@ pub(in super::super) struct TouchControls {
     utilities_open: bool,
     debug_toggle_pending: bool,
     editor: Option<mod_ui::HudEditor>,
+    /// Enables keyboard input for the selected authored text widget.
+    text_edit_mode: bool,
+    /// Current event type selected by the touch editor's sequence picker.
+    selected_event_kind: u8,
     /// Original settings snapshot restored if the user cancels the editor transaction.
     editor_saved: Option<launcher::menu::settings_options::touch_layout::TouchLayout>,
     /// Geometry last installed in the editor, independent of ordinary HUD paints.
