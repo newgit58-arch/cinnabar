@@ -80,7 +80,7 @@ pub(in super::super) struct TouchControls {
     contacts: Vec<TouchContact>,
     /// Presented mod buttons in load order; a button's index is its slot.
     mod_buttons: Vec<ui::mod_touch::TouchButton>,
-    /// Player-created buttons enabled in Touch settings, mapped to semantic gameplay actions.
+    /// Player-created buttons enabled in Touch settings, mapped to physical keyboard/mouse controls.
     custom_buttons: Vec<launcher::menu::settings_options::touch_layout::CustomTouchButton>,
     /// Owner token of each presented slot.
     mod_owners: Vec<u64>,
