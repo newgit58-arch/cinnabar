@@ -806,8 +806,7 @@
             4,
             4
           ],
-          "$content_color": "$text_color",
-          "$font_scale": "$font_scale"
+          "$content_color": [0, 0, 0]
         }
       }
     ]
@@ -859,8 +858,7 @@
             4,
             5
           ],
-          "$content_color": "$pressed_text_color",
-          "$font_scale": "$font_scale"
+          "$content_color": [0.9019607843137255, 0.9019607843137255, 0.9019607843137255]
         }
       }
     ]
@@ -961,14 +959,12 @@
       "100%",
       "100%"
     ],
+    "color": "$released_color",
     "controls": [
       {
         "label@cinnabar_touch.mod_button_label": {
-          "$content_color": [
-            0,
-            0,
-            0
-          ]
+          "$content_color": "$text_color",
+          "$font_scale": "$font_scale"
         }
       }
     ]
@@ -987,6 +983,7 @@
       "100%",
       "100%"
     ],
+    "color": "$pressed_color",
     "layer": 1,
     "controls": [
       {
@@ -1021,11 +1018,8 @@
             0,
             1
           ],
-          "$content_color": [
-            0.9019607843137255,
-            0.9019607843137255,
-            0.9019607843137255
-          ]
+          "$content_color": "$pressed_text_color",
+          "$font_scale": "$font_scale"
         }
       }
     ]
