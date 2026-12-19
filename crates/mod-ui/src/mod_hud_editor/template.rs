@@ -414,13 +414,20 @@ pub(super) fn catalog(
                 ("snap", "#snap_label"),
             ]
         };
-        let slot = 53_f64.min((viewport[0] - 8.).max(0.) / actions.len() as f64);
-        let width = actions.len() as f64 * slot + 8.;
+        // Keep controls finger-sized by wrapping the toolbar instead of compressing
+        // every editor action into one narrow horizontal strip.
+        let columns = (((viewport[0] - 8.).max(0.) / 53.).floor() as usize)
+            .max(1)
+            .min(actions.len());
+        let rows = actions.len().div_ceil(columns);
+        let slot = 53_f64.min((viewport[0] - 8.).max(0.) / columns as f64);
+        let width = columns as f64 * slot + 8.;
+        let height = rows as f64 * 28.;
         let x = ((viewport[0] - width) * 0.5).max(0.);
-        let y = viewport[1] - 32.;
+        let y = (viewport[1] - height - 4.).max(0.);
         let mut toolbar = vec![named(
             "surface",
-            rect([width, 28.], [0.; 2], [0.055, 0.065, 0.08, 0.97]),
+            rect([width, height], [0.; 2], [0.055, 0.065, 0.08, 0.97]),
         )];
         for (index, &(action, text)) in actions.iter().enumerate() {
             let mut textnode = label(style, text, [(slot - 4.).max(0.), 12.], [4., 7.]);
@@ -430,7 +437,10 @@ pub(super) fn catalog(
             let mut control = button(
                 &format!("hud.{action}"),
                 [slot, 24.],
-                [4. + index as f64 * slot, 2.],
+                [
+                    4. + (index % columns) as f64 * slot,
+                    2. + (index / columns) as f64 * 28.,
+                ],
                 vec![named("text", textnode)],
             );
             if matches!(action, "undo" | "redo") {
@@ -442,7 +452,7 @@ pub(super) fn catalog(
         }
         controls.push(named(
             "toolbar",
-            json!({"type":"panel","size":[width,28.],"offset":[x,y],
+            json!({"type":"panel","size":[width,height],"offset":[x,y],
         "anchor_from":"top_left","anchor_to":"top_left","controls":toolbar}),
         ));
         if !hud.hide_editor_labels {
@@ -450,7 +460,7 @@ pub(super) fn catalog(
                 style,
                 "#editor_label",
                 [390_f64.min(viewport[0] - 12.), 12.],
-                [((viewport[0] - 390.) * 0.5).max(6.), viewport[1] - 61.],
+                [((viewport[0] - 390.) * 0.5).max(6.), (y - 29.).max(0.)],
             );
             caption["text_alignment"] = json!("center");
             caption["bindings"] = json!([{"binding_name":"#editor_label"}]);
@@ -466,7 +476,7 @@ pub(super) fn catalog(
                     "Drag / Shift bypasses snapping / Enter saves / Esc cancels"
                 },
                 [390_f64.min(viewport[0] - 12.), 12.],
-                [((viewport[0] - 390.) * 0.5).max(6.), viewport[1] - 46.],
+                [((viewport[0] - 390.) * 0.5).max(6.), (y - 14.).max(0.)],
             ),
         ));
     }
