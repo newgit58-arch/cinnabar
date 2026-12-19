@@ -9,7 +9,10 @@ pub(super) fn slot(name: &str) -> Option<usize> {
     if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
     }
-    digits.parse().ok().filter(|slot| *slot < MAX_CUSTOM_TOUCH_BUTTONS)
+    digits
+        .parse()
+        .ok()
+        .filter(|slot| *slot < MAX_CUSTOM_TOUCH_BUTTONS)
 }
 
 /// JSON-UI name and persisted placement identity for a configured custom slot.
@@ -28,10 +31,7 @@ pub(super) fn pressed_binding(slot: usize) -> String {
 }
 
 /// Appends configured user buttons using the same artwork and hit-region template as mod buttons.
-pub(super) fn append_nodes(
-    controls: &mut Vec<serde_json::Value>,
-    buttons: &[CustomTouchButton],
-) {
+pub(super) fn append_nodes(controls: &mut Vec<serde_json::Value>, buttons: &[CustomTouchButton]) {
     for button in buttons.iter().take(MAX_CUSTOM_TOUCH_BUTTONS) {
         // Each new button is placed to the left of the previous one; the layout editor can
         // subsequently move and resize every slot independently.
