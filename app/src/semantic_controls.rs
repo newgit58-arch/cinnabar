@@ -413,6 +413,31 @@ impl SemanticTouchTargets {
             }
         }
 
+        // Edges belong to the aggregate physical state: a virtual hold suppresses a
+        // hardware release, and a previous virtual hold suppresses a duplicate hardware press.
+        for control in &current {
+            match *control {
+                PhysicalControl::KeyboardUsage(code) => {
+                    frame.key_edges.released.retain(|edge| *edge != code);
+                }
+                PhysicalControl::MouseButton(code) => {
+                    frame.mouse_edges.released.retain(|edge| *edge != code);
+                }
+                _ => {}
+            }
+        }
+        for control in &previous {
+            match *control {
+                PhysicalControl::KeyboardUsage(code) => {
+                    frame.key_edges.pressed.retain(|edge| *edge != code);
+                }
+                PhysicalControl::MouseButton(code) => {
+                    frame.mouse_edges.pressed.retain(|edge| *edge != code);
+                }
+                _ => {}
+            }
+        }
+
         frame.keys.sort_unstable();
         frame.keys.dedup();
         frame.modifiers.shift |= frame.keys.contains(&0xe1) || frame.keys.contains(&0xe5);
