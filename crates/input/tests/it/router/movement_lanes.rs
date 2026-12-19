@@ -245,7 +245,7 @@ fn keyboard_buttons_and_touch_controls_are_live_in_the_same_frame() {
     assert!(input.phases[Action::Attack as usize].held);
 }
 
-/// Touch movement is not discarded just because keyboard input selected the desktop mode.
+/// Touch movement combines with keyboard movement while touch mode is selected.
 #[test]
 fn touch_movement_remains_live_with_keyboard_activity() {
     let mut router = SemanticInputRouter::default();
