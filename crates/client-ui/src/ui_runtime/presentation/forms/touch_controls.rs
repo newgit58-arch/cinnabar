@@ -143,6 +143,32 @@ impl UiPresentationRuntime {
         self.screens.touch.saved.joystick_settings()
     }
 
+    /// Sets manual visibility for a named touch control layer.
+    pub fn set_touch_layer_visibility(&mut self, name: &str, visible: bool) -> bool {
+        let state = &mut self.screens.touch;
+        if !state.saved.set_layer_visibility(name, visible) {
+            return false;
+        }
+        state.catalog = None;
+        state.base = None;
+        state.base_viewport = None;
+        state.editor_viewport = None;
+        true
+    }
+
+    /// Toggles manual visibility for a named touch control layer.
+    pub fn toggle_touch_layer_visibility(&mut self, name: &str) -> bool {
+        let state = &mut self.screens.touch;
+        if !state.saved.toggle_layer_visibility(name) {
+            return false;
+        }
+        state.catalog = None;
+        state.base = None;
+        state.base_viewport = None;
+        state.editor_viewport = None;
+        true
+    }
+
     /// Toggles the selected layer's runtime visibility.
     pub fn toggle_touch_active_layer_visibility(&mut self) -> bool {
         let state = &mut self.screens.touch;
@@ -156,14 +182,10 @@ impl UiPresentationRuntime {
         true
     }
 
-    /// Ordered tap events configured for a painted gameplay touch control.
-    pub fn touch_button_events(
-        &self,
-        hit_id: u16,
-    ) -> Vec<launcher::menu::settings_options::touch_layout::TouchButtonEvent> {
+    fn touch_button_placement(&self, hit_id: u16) -> Option<String> {
         use launcher::menu::settings_options::touch_layout::custom_placement_name;
         let state = &self.screens.touch;
-        let placement = state
+        state
             .custom_buttons
             .iter()
             .find(|button| touch::custom_button(button.slot) == Some(hit_id))
@@ -178,8 +200,28 @@ impl UiPresentationRuntime {
                 touch::mod_button_slot(hit_id).and_then(|slot| {
                     mod_buttons::placement_name(&state.mod_buttons, &mod_buttons::layout_name(slot))
                 })
-            });
-        placement.map_or_else(Vec::new, |name| state.saved.button_events(&name).to_vec())
+            })
+    }
+
+    /// Ordered tap events configured for a painted gameplay touch control.
+    pub fn touch_button_events(
+        &self,
+        hit_id: u16,
+    ) -> Vec<launcher::menu::settings_options::touch_layout::TouchButtonEvent> {
+        self.touch_button_placement(hit_id).map_or_else(Vec::new, |name| {
+            self.screens.touch.saved.button_events(&name).to_vec()
+        })
+    }
+
+    /// Payload associated with one configured touch button event.
+    pub fn touch_button_event_value(&self, hit_id: u16, index: usize) -> String {
+        self.touch_button_placement(hit_id).map_or_else(String::new, |name| {
+            self.screens
+                .touch
+                .saved
+                .button_event_value(&name, index)
+                .to_owned()
+        })
     }
 
     /// Sets on-screen touch control opacity as a bounded percentage (`15..=100`).
