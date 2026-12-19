@@ -462,7 +462,10 @@ impl TouchLayout {
     /// Creates a visible layer and selects it.
     pub fn create_layer(&mut self, name: &str) -> bool {
         let name = name.trim();
-        if !valid_profile_name(name) || self.layers.contains_key(name) || self.layers.len() >= MAX_TOUCH_CONTROL_LAYERS {
+        if !valid_profile_name(name)
+            || self.layers.contains_key(name)
+            || self.layers.len() >= MAX_TOUCH_CONTROL_LAYERS
+        {
             return false;
         }
         self.layers.insert(name.to_owned(), true);
@@ -577,7 +580,11 @@ impl TouchLayout {
 
     /// Removes the final event from a sequence for backwards-compatible callers.
     pub fn remove_last_button_event(&mut self, control: &str) -> bool {
-        let Some(index) = self.button_events.get(control).map(|events| events.len().saturating_sub(1)) else {
+        let Some(index) = self
+            .button_events
+            .get(control)
+            .map(|events| events.len().saturating_sub(1))
+        else {
             return false;
         };
         self.remove_button_event(control, index)
@@ -708,7 +715,9 @@ impl TouchLayout {
                     .joystick_sensitivity
                     .is_none_or(|value| (25..=200).contains(&value))
                 && profile.button_events.iter().all(|(control, events)| {
-                    !control.is_empty() && control.len() <= 96 && events.len() <= MAX_TOUCH_BUTTON_EVENTS
+                    !control.is_empty()
+                        && control.len() <= 96
+                        && events.len() <= MAX_TOUCH_BUTTON_EVENTS
                 })
         });
         self.layers.retain(|name, _| valid_profile_name(name));
@@ -722,8 +731,12 @@ impl TouchLayout {
             self.profiles.retain(|name, _| keep.contains(name));
         }
         if self.layers.len() > MAX_TOUCH_CONTROL_LAYERS {
-            let keep: std::collections::BTreeSet<_> =
-                self.layers.keys().take(MAX_TOUCH_CONTROL_LAYERS).cloned().collect();
+            let keep: std::collections::BTreeSet<_> = self
+                .layers
+                .keys()
+                .take(MAX_TOUCH_CONTROL_LAYERS)
+                .cloned()
+                .collect();
             self.layers.retain(|name, _| keep.contains(name));
         }
         self.assignments.retain(|control, layer| {
@@ -1206,10 +1219,9 @@ mod tests {
             assert!(layout.create_layer(&format!("Layer {index}")));
         }
         for index in 0..MAX_TOUCH_BUTTON_EVENTS {
-            assert!(layout.add_button_event(
-                "jump",
-                TouchButtonEvent::from_index((index % 7) as u8),
-            ));
+            assert!(
+                layout.add_button_event("jump", TouchButtonEvent::from_index((index % 7) as u8),)
+            );
         }
         for index in 0..MAX_TOUCH_LAYOUT_PROFILES {
             assert!(layout.create_profile(&format!("Layout {index}")));
@@ -1220,7 +1232,10 @@ mod tests {
         let restored = decoded.touch_layout();
         assert_eq!(restored.profile_names().len(), MAX_TOUCH_LAYOUT_PROFILES);
         assert_eq!(restored.layers().len(), MAX_TOUCH_CONTROL_LAYERS);
-        assert_eq!(restored.button_events("jump").len(), MAX_TOUCH_BUTTON_EVENTS);
+        assert_eq!(
+            restored.button_events("jump").len(),
+            MAX_TOUCH_BUTTON_EVENTS
+        );
     }
 
     #[test]
@@ -1235,7 +1250,10 @@ mod tests {
             assert!(layout.add_button_event("jump", event));
         }
         assert!(layout.move_button_event("jump", 2, 0));
-        assert_eq!(layout.button_events("jump"), [events[2], events[0], events[1]]);
+        assert_eq!(
+            layout.button_events("jump"),
+            [events[2], events[0], events[1]]
+        );
         assert!(layout.remove_button_event("jump", 1));
         assert_eq!(layout.button_events("jump"), [events[2], events[1]]);
         assert!(!layout.move_button_event("jump", 8, 0));
