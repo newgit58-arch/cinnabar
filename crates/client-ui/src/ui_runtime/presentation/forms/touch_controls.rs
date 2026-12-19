@@ -310,6 +310,7 @@ impl UiPresentationRuntime {
                         &state.mod_buttons,
                         &state.custom_buttons,
                         state.saved.button_styles(),
+                        state.saved.joystick_style(),
                         state.saved.text_boxes(),
                         &state.saved.assignments(),
                     )
@@ -650,6 +651,53 @@ fn apply_touch_layer_visibility(
     visit(layout, mods, custom, assignments);
 }
 
+fn apply_joystick_style(
+    layout: &mut serde_json::Value,
+    style: launcher::menu::settings_options::touch_layout::TouchJoystickStyle,
+) {
+    use launcher::menu::settings_options::touch_layout::TouchJoystickShape;
+    let color = |rgba: [u8; 4]| rgba.map(|channel| f32::from(channel) / 255.0);
+    let Some(joystick) = layout["screen"]["controls"]
+        .as_array_mut()
+        .and_then(|controls| {
+            controls
+                .iter_mut()
+                .find_map(|control| control.get_mut("joystick"))
+        })
+    else {
+        return;
+    };
+    let Some(children) = joystick["controls"].as_array_mut() else {
+        return;
+    };
+    for child in children {
+        if let Some(frame) = child.get_mut("frame") {
+            frame["color"] = serde_json::json!(color(style.background_color));
+            frame["alpha"] = serde_json::json!(f32::from(style.alpha) / 100.0);
+            frame["texture"] = serde_json::json!(match style.background_shape {
+                TouchJoystickShape::Round => "textures/ui/joystick_frame",
+                TouchJoystickShape::Square => "textures/ui/White",
+            });
+        }
+        if let Some(knob) = child.get_mut("knob") {
+            let size = format!("{}%", style.knob_size);
+            knob["size"] = serde_json::json!([size, size]);
+            if let Some(art) = knob["controls"]
+                .as_array_mut()
+                .and_then(|controls| controls.first_mut())
+                .and_then(|control| control.get_mut("art"))
+            {
+                art["color"] = serde_json::json!(color(style.knob_color));
+                art["alpha"] = serde_json::json!(f32::from(style.alpha) / 100.0);
+                art["texture"] = serde_json::json!(match style.knob_shape {
+                    TouchJoystickShape::Round => "textures/ui/joystick_knob",
+                    TouchJoystickShape::Square => "textures/ui/White",
+                });
+            }
+        }
+    }
+}
+
 fn layout_catalog(
     mod_buttons: &[ui::mod_touch::TouchButton],
     custom_buttons: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
@@ -657,6 +705,7 @@ fn layout_catalog(
         String,
         launcher::menu::settings_options::touch_layout::TouchButtonStyle,
     >,
+    joystick_style: launcher::menu::settings_options::touch_layout::TouchJoystickStyle,
     text_boxes: &std::collections::BTreeMap<
         String,
         launcher::menu::settings_options::touch_layout::TouchTextBox,
@@ -665,6 +714,7 @@ fn layout_catalog(
 ) -> Result<Catalog, json_ui::LoadError> {
     let mut layout: serde_json::Value =
         serde_json::from_slice(LAYOUT).expect("built-in touch layout parses");
+    apply_joystick_style(&mut layout, joystick_style);
     let controls = layout["screen"]["controls"]
         .as_array_mut()
         .expect("touch controls array");
