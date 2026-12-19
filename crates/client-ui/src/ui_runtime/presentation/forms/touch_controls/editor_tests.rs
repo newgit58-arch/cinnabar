@@ -569,7 +569,7 @@ fn custom_touch_buttons_are_editable_and_persist_their_placement() {
     let runtime = pack_harness::menu_runtime();
     let mut settings = SettingsOptions::default();
     assert!(settings.set(
-        launcher::menu::settings_options::SettingId::TouchButton1Action.index(),
+        launcher::menu::settings_options::SettingId::TouchButton1Key.index(),
         2,
     ));
     let mut view = MenuView::new(true, "Player".into());
