@@ -36,6 +36,28 @@ impl UiPresentationRuntime {
         {
             changed = self.close_touch_editor();
         }
+        // The menu view is the persisted settings authority. Keep the gameplay overlay's
+        // saved geometry and player-created buttons synchronized when settings are loaded or
+        // changed, but never replace the live draft while the editor owns the layout.
+        if let Some(incoming) = view.as_ref()
+            && self.screens.touch.editor.is_none()
+        {
+            let layout = incoming.settings_options.touch_layout().clone();
+            let buttons = incoming.settings_options.custom_touch_buttons();
+            if self.screens.touch.saved != layout {
+                self.screens.touch.saved = layout;
+                self.screens.touch.base = None;
+                self.screens.touch.base_viewport = None;
+                changed = true;
+            }
+            if self.screens.touch.custom_buttons != buttons {
+                self.screens.touch.custom_buttons = buttons;
+                self.screens.touch.catalog = None;
+                self.screens.touch.base = None;
+                self.screens.touch.base_viewport = None;
+                changed = true;
+            }
+        }
         let Some(mut incoming) = view else {
             return self.menu_view.take().is_some() || changed;
         };
