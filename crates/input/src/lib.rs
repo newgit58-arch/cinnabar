@@ -81,6 +81,16 @@ pub mod touch {
     /// Mod-registered buttons, one per presented slot. They complete as taps in the app and
     /// never enter the gameplay router's layout.
     pub const MOD_BUTTONS: std::ops::Range<u16> = 64..80;
+    /// Player-created touch buttons; each slot is mapped to a gameplay action by settings.
+    pub const CUSTOM_BUTTONS: std::ops::Range<u16> = 80..84;
+
+    /// The hit id of a player-created touch button slot.
+    pub fn custom_button(slot: usize) -> Option<u16> {
+        u16::try_from(slot)
+            .ok()
+            .and_then(|slot| CUSTOM_BUTTONS.start.checked_add(slot))
+            .filter(|id| CUSTOM_BUTTONS.contains(id))
+    }
 
     /// The presented slot of a mod button's hit id.
     pub fn mod_button_slot(hit_id: u16) -> Option<usize> {
