@@ -4,6 +4,7 @@ use super::SettingsOptions;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ui::mod_touch::TOUCH_CONTROL_SCALE;
+use semantic_input::Action;
 
 /// Fixed-point resolution of persisted normalized positions.
 const UNITS: f32 = 10_000.;
@@ -11,6 +12,56 @@ const UNITS: f32 = 10_000.;
 const SCALE_UNITS: f32 = 1_000.;
 /// Mod button placements kept for mods that are not loaded, beyond which later names drop.
 const MAX_MOD_PLACEMENTS: usize = 64;
+pub const MAX_CUSTOM_TOUCH_BUTTONS: usize = 4;
+
+/// A configured player-owned touch button, addressed by its stable slot.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CustomTouchButton {
+    pub slot: usize,
+    pub hit_id: u16,
+    pub action: Action,
+    pub label: &'static str,
+}
+
+/// Maps the Touch settings dropdown index to the action routed by a custom button.
+pub fn custom_touch_action(value: i32) -> Option<(Action, &'static str)> {
+    Some(match value {
+        1 => (Action::Jump, "Jump"),
+        2 => (Action::Attack, "Attack"),
+        3 => (Action::Use, "Use"),
+        4 => (Action::Sneak, "Sneak"),
+        5 => (Action::Sprint, "Sprint"),
+        6 => (Action::CyclePerspective, "Perspective"),
+        7 => (Action::Menu, "Pause"),
+        8 => (Action::Hotbar1, "Hotbar 1"),
+        9 => (Action::Hotbar2, "Hotbar 2"),
+        10 => (Action::Hotbar3, "Hotbar 3"),
+        11 => (Action::Hotbar4, "Hotbar 4"),
+        12 => (Action::Hotbar5, "Hotbar 5"),
+        13 => (Action::Hotbar6, "Hotbar 6"),
+        14 => (Action::Hotbar7, "Hotbar 7"),
+        15 => (Action::Hotbar8, "Hotbar 8"),
+        16 => (Action::Hotbar9, "Hotbar 9"),
+        17 => (Action::HotbarPrevious, "Previous Slot"),
+        18 => (Action::HotbarNext, "Next Slot"),
+        19 => (Action::PlayerList, "Player List"),
+        20 => (Action::Freelook, "Freelook"),
+        21 => (Action::PickItem, "Pick Block"),
+        _ => return None,
+    })
+}
+
+/// Stable placement identity for a player-created button.
+pub fn custom_placement_name(slot: usize) -> String {
+    format!("custom_{slot}")
+}
+
+/// Whether a saved placement belongs to one of the bounded player-created button slots.
+pub fn is_custom_placement_name(name: &str) -> bool {
+    name.strip_prefix("custom_")
+        .and_then(|slot| slot.parse::<usize>().ok())
+        .is_some_and(|slot| slot < MAX_CUSTOM_TOUCH_BUTTONS)
+}
 
 /// Only explicit placements are stored; an empty map retains the authored touch layout.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -123,7 +174,8 @@ impl TouchLayout {
                 mods += 1;
                 mods <= MAX_MOD_PLACEMENTS
             } else {
-                name != "look" && names.contains(name.as_str())
+                name != "look"
+                    && (names.contains(name.as_str()) || is_custom_placement_name(name))
             };
             placement.scale = placement
                 .scale
@@ -161,6 +213,30 @@ fn control_names<'a>(
 }
 
 impl SettingsOptions {
+    /// Enabled player-created buttons, in stable slot order.
+    pub fn custom_touch_buttons(&self) -> Vec<CustomTouchButton> {
+        use super::SettingId;
+        let settings = [
+            SettingId::TouchButton1Action,
+            SettingId::TouchButton2Action,
+            SettingId::TouchButton3Action,
+            SettingId::TouchButton4Action,
+        ];
+        settings
+            .into_iter()
+            .enumerate()
+            .filter_map(|(slot, setting)| {
+                let (action, label) = custom_touch_action(self.value(setting))?;
+                Some(CustomTouchButton {
+                    slot,
+                    hit_id: semantic_input::touch::custom_button(slot)?,
+                    action,
+                    label,
+                })
+            })
+            .collect()
+    }
+
     /// The saved layout used by both touch rendering and input regions.
     pub fn touch_layout(&self) -> &TouchLayout {
         &self.touch_layout
