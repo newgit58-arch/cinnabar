@@ -39,7 +39,9 @@ pub(crate) fn observe_mount_jump_input(
             semantic_input::InputMode::GamePad => {
                 launcher::menu::settings_options::touch_layout::TouchLayerOperation::Gamepad
             }
-            semantic_input::InputMode::KeyboardMouse if connected_devices.mice > 0 => {
+            semantic_input::InputMode::KeyboardMouse
+                if connected_devices.as_deref().is_some_and(|devices| devices.mice > 0) =>
+            {
                 launcher::menu::settings_options::touch_layout::TouchLayerOperation::PhysicalMouse
             }
             semantic_input::InputMode::KeyboardMouse | semantic_input::InputMode::Touch => {
@@ -70,7 +72,7 @@ pub(crate) struct PublishExtras<'w, 's> {
     frame_poll: Res<'w, WorldStreamFramePoll>,
     input_snapshot: Res<'w, client_state::SemanticInputSnapshot>,
     screen_focus: Res<'w, client_state::ScreenFocus>,
-    connected_devices: Res<'w, client_state::ConnectedPhysicalDevices>,
+    connected_devices: Option<Res<'w, client_state::ConnectedPhysicalDevices>>,
     #[cfg(not(target_arch = "wasm32"))]
     menu_runtime: Res<'w, client_shell::menu::MenuRuntime>,
     #[cfg(target_arch = "wasm32")]
