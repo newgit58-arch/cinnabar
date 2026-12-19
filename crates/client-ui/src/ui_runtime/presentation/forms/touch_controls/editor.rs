@@ -694,11 +694,7 @@ impl UiPresentationRuntime {
     /// Routes editor shortcuts or edits the selected text widget without sending keys to gameplay.
     pub fn touch_editor_key(&mut self, key: &str, modifiers: ui::mod_panel::FieldModifiers) {
         let state = &mut self.screens.touch;
-        if state.text_edit_mode
-            && !modifiers.control
-            && !modifiers.alt
-            && !modifiers.super_key
-        {
+        if state.text_edit_mode && !modifiers.control && !modifiers.alt && !modifiers.super_key {
             let selected = state
                 .editor
                 .as_ref()

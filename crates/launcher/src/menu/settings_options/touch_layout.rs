@@ -599,8 +599,9 @@ impl TouchLayout {
             self.active_layer = None;
         }
         self.joystick_deadzone = self.joystick_deadzone.filter(|value| *value <= 50);
-        self.joystick_sensitivity =
-            self.joystick_sensitivity.filter(|value| (25..=200).contains(value));
+        self.joystick_sensitivity = self
+            .joystick_sensitivity
+            .filter(|value| (25..=200).contains(value));
         if self
             .active_profile
             .as_ref()
