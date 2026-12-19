@@ -320,6 +320,11 @@ const CUSTOM_TOUCH_ACTIONS: &[SettingChoice] = &[
     SettingChoice { name: "touch_button_action_radio_player_list", label: "Player List" },
     SettingChoice { name: "touch_button_action_radio_freelook", label: "Freelook" },
     SettingChoice { name: "touch_button_action_radio_pick_item", label: "Pick Block" },
+    SettingChoice { name: "touch_button_action_radio_move_forward", label: "Move Forward" },
+    SettingChoice { name: "touch_button_action_radio_move_backward", label: "Move Backward" },
+    SettingChoice { name: "touch_button_action_radio_move_left", label: "Move Left" },
+    SettingChoice { name: "touch_button_action_radio_move_right", label: "Move Right" },
+    SettingChoice { name: "touch_button_action_radio_toast", label: "Open Notification" },
 ];
 
 macro_rules! notification_choices {
