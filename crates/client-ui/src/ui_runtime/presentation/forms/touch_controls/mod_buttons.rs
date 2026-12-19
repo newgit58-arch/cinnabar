@@ -94,11 +94,11 @@ pub(super) fn append_nodes(
                     format!("100% - {}px", style.border_width * 2)
                 },
                 "$corner_radius": style.corner_radius,
-                "$pressed_size": format!(
-                    "{}% - {}px",
-                    style.pressed_scale,
-                    style.border_width * 2
-                ),
+                "$pressed_size": if style.pressed_scale == 100 && style.border_width == 0 {
+                    "100%".to_owned()
+                } else {
+                    format!("{}% - {}px", style.pressed_scale, style.border_width * 2)
+                },
             }
         }));
     }
