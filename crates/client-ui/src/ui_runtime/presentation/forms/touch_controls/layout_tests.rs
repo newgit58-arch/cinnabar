@@ -505,3 +505,10 @@ fn hidden_control_layers_remove_their_controls_from_gameplay_hit_regions() {
             .any(|hit| control_id(hit.pressed.as_deref()) == Some(touch::JUMP))
     );
 }
+
+
+#[test]
+fn layer_visibility_binding_names_are_unique_for_distinct_names() {
+    assert_ne!(touch_layer_binding("A B"), touch_layer_binding("A-B"));
+    assert_ne!(touch_layer_binding("A B"), touch_layer_binding("a b"));
+}
