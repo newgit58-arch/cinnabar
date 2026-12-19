@@ -46,7 +46,7 @@ fn parse_touch_event_key(name: &str) -> Option<PhysicalControl> {
         "middle" | "middlemouse" | "button3" | "mouse3" | "3" => Some(3),
         "button4" | "mouse4" | "4" => Some(4),
         "button5" | "mouse5" | "5" => Some(5),
-    _ => None,
+        _ => None,
     };
     if let Some(button) = mouse {
         return Some(PhysicalControl::MouseButton(button));
@@ -81,12 +81,10 @@ fn parse_touch_event_key(name: &str) -> Option<PhysicalControl> {
             name if name.starts_with("numpad") => {
                 // GLFW calls the numeric keypad keys KP_0 through KP_9.
                 let digit = &name["numpad".len()..];
-                return (
-                    key == debug
-                        || key == format!("kp{digit}")
-                        || key == format!("keypad{digit}")
-                )
-                    .then_some(PhysicalControl::KeyboardUsage(*usage));
+                return (key == debug
+                    || key == format!("kp{digit}")
+                    || key == format!("keypad{digit}"))
+                .then_some(PhysicalControl::KeyboardUsage(*usage));
             }
             _ => "",
         };
@@ -442,15 +440,10 @@ pub(crate) fn drive_gameplay_touch_targets(
             let Some(hit_id) = sample.hit_id else {
                 continue;
             };
-            for (index, event) in presentation
-                .touch_button_events(hit_id)
-                .iter()
-                .enumerate()
-            {
+            for (index, event) in presentation.touch_button_events(hit_id).iter().enumerate() {
                 if *event == launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key
-                    && let Some(control) = parse_touch_event_key(
-                        &presentation.touch_button_event_value(hit_id, index),
-                    )
+                    && let Some(control) =
+                        parse_touch_event_key(&presentation.touch_button_event_value(hit_id, index))
                 {
                     held_key_button_ids.insert(hit_id);
                     held_key_controls.push(control);
@@ -462,15 +455,10 @@ pub(crate) fn drive_gameplay_touch_targets(
             if key_event_contacts.contains(hit_id) {
                 continue;
             }
-            for (index, event) in presentation
-                .touch_button_events(*hit_id)
-                .iter()
-                .enumerate()
-            {
+            for (index, event) in presentation.touch_button_events(*hit_id).iter().enumerate() {
                 if *event == launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key
-                    && let Some(control) = parse_touch_event_key(
-                        &presentation.touch_button_event_value(*hit_id, index),
-                    )
+                    && let Some(control) =
+                        parse_touch_event_key(&presentation.touch_button_event_value(*hit_id, index))
                 {
                     targets.queue_key_pulse(control);
                 }

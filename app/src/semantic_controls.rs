@@ -928,6 +928,4 @@ mod tests {
         assert!(released.keys.is_empty());
         assert_eq!(released.key_edges.released, [0x1a]);
     }
-
-
 }
