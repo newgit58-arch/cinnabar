@@ -438,13 +438,30 @@ impl UiPresentationRuntime {
                     } else {
                         false
                     };
+                    let event_value_changed = if state.event_value_edit_mode {
+                        state
+                            .editor
+                            .as_ref()
+                            .and_then(mod_ui::HudEditor::selected_card_id)
+                            .map(str::to_owned)
+                            .is_some_and(|id| {
+                                state.saved.set_button_event_value(
+                                    &id,
+                                    state.selected_event_index,
+                                    &state.event_value_draft,
+                                )
+                            })
+                    } else {
+                        false
+                    };
                     state.layer_rename_mode = false;
                     state.button_label_edit_mode = false;
+                    state.event_value_edit_mode = false;
                     state.text_edit_mode = false;
                     if let Some(editor) = &mut state.editor {
                         editor.set_text_keyboard(false);
                     }
-                    if renamed || label_changed {
+                    if renamed || label_changed || event_value_changed {
                         Self::invalidate_touch_layout_editor(state);
                         self.update_selected_touch_event_label();
                     }
@@ -468,6 +485,10 @@ impl UiPresentationRuntime {
                 }
                 Some("hud.button_text") => {
                     self.begin_selected_touch_button_text_edit();
+                    return;
+                }
+                Some("hud.event_value") => {
+                    self.begin_selected_touch_event_value_edit();
                     return;
                 }
                 Some(action) if action.starts_with("hud.text_key_") => {
@@ -758,6 +779,41 @@ impl UiPresentationRuntime {
         if state.saved.add_button_event(&id, event) {
             state.selected_event_index = state.saved.button_events(&id).len().saturating_sub(1);
             self.update_selected_touch_event_label();
+            if event.requires_value() {
+                self.begin_selected_touch_event_value_edit();
+            }
+        }
+    }
+
+    fn begin_selected_touch_event_value_edit(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let Some(event) = state
+            .saved
+            .button_events(&id)
+            .get(state.selected_event_index)
+        else {
+            return;
+        };
+        if !event.requires_value() {
+            return;
+        }
+        state.event_value_draft = state
+            .saved
+            .button_event_value(&id, state.selected_event_index)
+            .to_owned();
+        state.event_value_edit_mode = true;
+        state.text_edit_mode = true;
+        if let Some(editor) = &mut state.editor {
+            editor.set_text_keyboard(true);
+            editor.set_text_keyboard_row(0);
         }
     }
 
@@ -845,7 +901,18 @@ impl UiPresentationRuntime {
             .saved
             .button_events(&id)
             .iter()
-            .map(|event| event.label())
+            .enumerate()
+            .map(|(index, event)| {
+                if event.requires_value() {
+                    format!(
+                        "{}: {}",
+                        event.label(),
+                        state.saved.button_event_value(&id, index)
+                    )
+                } else {
+                    event.label().to_owned()
+                }
+            })
             .collect::<Vec<_>>()
             .join(" → ");
         let next = launcher::menu::settings_options::touch_layout::TouchButtonEvent::from_index(
@@ -903,6 +970,12 @@ impl UiPresentationRuntime {
                 .take(remaining)
                 .collect();
             state.layer_rename_draft.push_str(&accepted);
+        } else if self.screens.touch.event_value_edit_mode {
+            let state = &mut self.screens.touch;
+            let remaining = 256_usize.saturating_sub(state.event_value_draft.chars().count());
+            state
+                .event_value_draft
+                .extend(text.chars().take(remaining));
         } else if self.screens.touch.button_label_edit_mode {
             let state = &mut self.screens.touch;
             let remaining = 96_usize.saturating_sub(state.button_label_draft.chars().count());
@@ -917,6 +990,8 @@ impl UiPresentationRuntime {
     fn backspace_touch_keyboard_text(&mut self) {
         if self.screens.touch.layer_rename_mode {
             self.screens.touch.layer_rename_draft.pop();
+        } else if self.screens.touch.event_value_edit_mode {
+            self.screens.touch.event_value_draft.pop();
         } else if self.screens.touch.button_label_edit_mode {
             self.screens.touch.button_label_draft.pop();
         } else {
@@ -1288,6 +1363,7 @@ impl UiPresentationRuntime {
         let state = &self.screens.touch;
         let text_target_active = state.layer_rename_mode
             || state.button_label_edit_mode
+            || state.event_value_edit_mode
             || state
                 .editor
                 .as_ref()
@@ -1306,6 +1382,7 @@ impl UiPresentationRuntime {
                 state.text_edit_mode = false;
                 state.layer_rename_mode = false;
                 state.button_label_edit_mode = false;
+                state.event_value_edit_mode = false;
                 if let Some(editor) = &mut state.editor {
                     editor.set_text_keyboard(false);
                 }
@@ -1328,8 +1405,10 @@ impl UiPresentationRuntime {
         changed |= std::mem::replace(&mut state.text_edit_mode, false);
         changed |= std::mem::replace(&mut state.layer_rename_mode, false);
         changed |= std::mem::replace(&mut state.button_label_edit_mode, false);
+        changed |= std::mem::replace(&mut state.event_value_edit_mode, false);
         state.layer_rename_draft.clear();
         state.button_label_draft.clear();
+        state.event_value_draft.clear();
         state.selected_event_kind = 0;
         state.selected_event_index = 0;
         if let Some(saved) = state.editor_saved.take() {
