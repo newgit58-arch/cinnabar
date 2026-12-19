@@ -1,0 +1,40 @@
+name: Touch input checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/touch-input-checks.yml"
+      - "app/src/semantic_controls/**"
+      - "crates/input/**"
+      - "crates/launcher/src/menu/settings_options/**"
+      - "crates/client-ui/src/ui_runtime/presentation/forms/touch_controls/**"
+      - "crates/client-ui/src/ui_runtime/presentation/accessors.rs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: touch-input-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust touch-input verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.99.0
+        with:
+          components: rustfmt
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libwayland-dev libxkbcommon-dev libasound2-dev libudev-dev spirv-tools
+      - name: Test input, settings and touch UI crates
+        run: cargo test -p semantic-input -p launcher -p client-ui --locked
+      - name: Test app keyboard and mouse input alongside touch
+        run: cargo test -p cinnabar --lib --locked touch_mode_allows_keyboard_and_mouse_gameplay_input
