@@ -388,6 +388,22 @@ impl UiPresentationRuntime {
                     self.add_selected_touch_button_event();
                     return;
                 }
+                Some("hud.event_prev") => {
+                    self.select_touch_button_event(-1);
+                    return;
+                }
+                Some("hud.event_next") => {
+                    self.select_touch_button_event(1);
+                    return;
+                }
+                Some("hud.event_up") => {
+                    self.move_selected_touch_button_event(-1);
+                    return;
+                }
+                Some("hud.event_down") => {
+                    self.move_selected_touch_button_event(1);
+                    return;
+                }
                 Some("hud.event_delete") => {
                     let state = &mut self.screens.touch;
                     let Some(id) = state
@@ -398,7 +414,10 @@ impl UiPresentationRuntime {
                     else {
                         return;
                     };
-                    if state.saved.remove_last_button_event(&id) {
+                    let len = state.saved.button_events(&id).len();
+                    let index = state.selected_event_index.min(len.saturating_sub(1));
+                    if len > 0 && state.saved.remove_button_event(&id, index) {
+                        state.selected_event_index = index.min(len.saturating_sub(2));
                         self.update_selected_touch_event_label();
                     }
                     return;
@@ -623,6 +642,58 @@ impl UiPresentationRuntime {
             state.selected_event_kind,
         );
         if state.saved.add_button_event(&id, event) {
+            state.selected_event_index = state.saved.button_events(&id).len().saturating_sub(1);
+            self.update_selected_touch_event_label();
+        }
+    }
+
+    fn select_touch_button_event(&mut self, direction: isize) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let len = state.saved.button_events(&id).len();
+        if len == 0 {
+            state.selected_event_index = 0;
+            self.update_selected_touch_event_label();
+            return;
+        }
+        let current = state.selected_event_index.min(len - 1);
+        state.selected_event_index = if direction < 0 {
+            current.saturating_sub(1)
+        } else {
+            (current + 1).min(len - 1)
+        };
+        self.update_selected_touch_event_label();
+    }
+
+    fn move_selected_touch_button_event(&mut self, direction: isize) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let len = state.saved.button_events(&id).len();
+        if len < 2 {
+            return;
+        }
+        let from = state.selected_event_index.min(len - 1);
+        let to = if direction < 0 {
+            from.saturating_sub(1)
+        } else {
+            (from + 1).min(len - 1)
+        };
+        if from != to && state.saved.move_button_event(&id, from, to) {
+            state.selected_event_index = to;
             self.update_selected_touch_event_label();
         }
     }
@@ -664,10 +735,19 @@ impl UiPresentationRuntime {
             state.selected_event_kind,
         )
         .label();
-        let label = if sequence.is_empty() {
-            format!("{base} [Next: {next}]")
+        let selected = if state.saved.button_events(&id).is_empty() {
+            "none".to_owned()
         } else {
-            format!("{base} [Events: {sequence}] [Next: {next}]")
+            format!(
+                "{}/{}",
+                state.selected_event_index.min(state.saved.button_events(&id).len() - 1) + 1,
+                state.saved.button_events(&id).len()
+            )
+        };
+        let label = if sequence.is_empty() {
+            format!("{base} [Next: {next}] [Selected: {selected}]")
+        } else {
+            format!("{base} [Events: {sequence}] [Next: {next}] [Selected: {selected}]")
         };
         if let Some(editor) = &mut state.editor {
             editor.set_card_editor_label(&id, &label);
