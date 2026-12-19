@@ -146,7 +146,12 @@ impl UiPresentationRuntime {
                             .find(|button| button.slot == slot)
                     });
                     let anchor = button.map_or_else(
-                        || *anchors.get(name).expect("authored touch control anchor"),
+                        || {
+                            custom_button.map_or_else(
+                                || *anchors.get(name).expect("authored touch control anchor"),
+                                |_| ui::mod_hud::Anchor::TopCenter,
+                            )
+                        },
                         |button| button.anchor,
                     );
                     // The factory position matches gameplay, which fits the D-pad on screen.
