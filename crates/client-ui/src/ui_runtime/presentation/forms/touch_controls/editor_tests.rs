@@ -626,7 +626,6 @@ fn custom_touch_buttons_are_editable_and_persist_their_placement() {
     );
 }
 
-
 /// Text-widget styling actions update the selected saved draft without creating gameplay input.
 #[test]
 fn touch_editor_can_change_authored_text_widget_font_and_background() {
@@ -659,5 +658,8 @@ fn touch_editor_can_change_authored_text_widget_font_and_background() {
     click_action(&mut presentation, "hud.text_bg");
     let transparent = &presentation.screens.touch.saved.text_boxes()[&id];
     assert_eq!(transparent.background, [0, 0, 0, 0]);
-    assert_eq!(control_id(Some(&format!("cinnabar.touch.textbox.{id}"))), None);
+    assert_eq!(
+        control_id(Some(&format!("cinnabar.touch.textbox.{id}"))),
+        None
+    );
 }
