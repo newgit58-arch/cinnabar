@@ -162,7 +162,7 @@ pub(super) struct ScreenStates {
     credits_hits: Vec<(ui_screens::credits_screen::CreditsAction, UiRect)>,
     /// OreUI's artwork, look and motion.
     oreui: oreui::OreUiScreen,
-    touch: touch_controls::TouchControls,
+    pub(super) touch: touch_controls::TouchControls,
 }
 
 /// The pressable cells of one drawn container frame, with the hit regions they came from.
