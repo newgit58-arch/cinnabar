@@ -762,9 +762,12 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
     );
     click_action(&mut presentation, "hud.event_delete");
     assert_eq!(
-        presentation.screens.touch.saved.button_events(&selected_control),
+        presentation
+            .screens
+            .touch
+            .saved
+            .button_events(&selected_control),
         [launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities]
     );
     paint(&mut presentation, &runtime, [1280, 720]);
 }
-
