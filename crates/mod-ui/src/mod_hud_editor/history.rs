@@ -204,10 +204,13 @@ mod structural_tests {
             ["base", "textbox_text1"]
         );
         history.step(true, &mut hud, &mut hidden).unwrap();
-        assert_eq!(hud.cards
+        assert_eq!(
+            hud.cards
                 .iter()
                 .map(|card| card.id.as_str())
-                .collect::<Vec<_>>(), ["base"]);
+                .collect::<Vec<_>>(),
+            ["base"]
+        );
     }
 
     #[test]
