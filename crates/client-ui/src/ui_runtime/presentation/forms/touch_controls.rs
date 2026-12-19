@@ -72,6 +72,9 @@ pub(in super::super) struct TouchControls {
     /// Routes the on-screen keyboard to a layer rename instead of a text widget.
     layer_rename_mode: bool,
     layer_rename_draft: String,
+    /// Routes keyboard input to the active layout profile name.
+    profile_rename_mode: bool,
+    profile_rename_draft: String,
     /// Routes keyboard input to the selected button's authored label.
     button_label_edit_mode: bool,
     button_label_draft: String,
