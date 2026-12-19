@@ -337,7 +337,10 @@ impl UiPresentationRuntime {
             TouchGameState::InGame => "In-Game",
             TouchGameState::InMenu => "In-Menu",
         };
-        format!("{}: {operation} / {game_state}", if preview { "Preview" } else { "Live" })
+        format!(
+            "{}: {operation} / {game_state}",
+            if preview { "Preview" } else { "Live" }
+        )
     }
 
     /// Whether the touch mode replaces the crosshair with interacting where the finger is.
