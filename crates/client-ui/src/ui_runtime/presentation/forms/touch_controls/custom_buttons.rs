@@ -82,3 +82,30 @@ pub(super) fn append_nodes(
         }));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use launcher::menu::settings_options::touch_layout::TouchButtonStyle;
+
+    #[test]
+    fn custom_button_nodes_carry_border_radius_and_pressed_scale() {
+        let mut button = CustomTouchButton::default();
+        button.slot = 12;
+        let style = TouchButtonStyle {
+            border_color: [20, 30, 40, 255],
+            border_width: 3,
+            corner_radius: 10,
+            pressed_scale: 92,
+            ..TouchButtonStyle::default()
+        };
+        let styles = std::collections::BTreeMap::from([("custom_12".to_owned(), style)]);
+        let mut controls = Vec::new();
+        append_nodes(&mut controls, &[button], &styles);
+        let node = &controls[0]["custom_12@cinnabar_touch.mod_button"];
+        assert_eq!(node["$border_color"], serde_json::json!([20.0 / 255.0, 30.0 / 255.0, 40.0 / 255.0, 1.0]));
+        assert_eq!(node["$border_offset"], serde_json::json!(3));
+        assert_eq!(node["$corner_radius"], serde_json::json!(10));
+        assert_eq!(node["$pressed_size"], serde_json::json!("92% - 6px"));
+    }
+}
