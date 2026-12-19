@@ -15,6 +15,7 @@ use ui_engine::{
 use super::super::{UiPresentationError, UiPresentationRuntime};
 use crate::ui_runtime::UiRuntime;
 
+mod custom_buttons;
 mod editor;
 mod mod_buttons;
 mod utilities;
@@ -79,6 +80,8 @@ pub(in super::super) struct TouchControls {
     contacts: Vec<TouchContact>,
     /// Presented mod buttons in load order; a button's index is its slot.
     mod_buttons: Vec<ui::mod_touch::TouchButton>,
+    /// Player-created buttons enabled in Touch settings, mapped to semantic gameplay actions.
+    custom_buttons: Vec<launcher::menu::settings_options::touch_layout::CustomTouchButton>,
     /// Owner token of each presented slot.
     mod_owners: Vec<u64>,
     /// The newest set received while the editor fixed the controls.
@@ -231,7 +234,7 @@ impl UiPresentationRuntime {
             Some(catalog) => Arc::clone(catalog),
             None => {
                 let catalog = Arc::new(
-                    layout_catalog(&state.mod_buttons).expect("built-in touch layout parses"),
+                    layout_catalog(&state.mod_buttons, &state.custom_buttons).expect("built-in touch layout parses"),
                 );
                 state.catalog = Some(Arc::clone(&catalog));
                 catalog
@@ -287,6 +290,17 @@ impl UiPresentationRuntime {
             let held = id.is_some() && state.contacts.iter().any(|c| c.hit_id == id);
             data.set_global(format!("#touch_mod_{slot}_pressed"), Scalar::Bool(held));
         }
+        for button in &state.custom_buttons {
+            data.set_global(
+                custom_buttons::label_binding(button.slot),
+                Scalar::Text(button.label.into()),
+            );
+            let held = state.contacts.iter().any(|contact| contact.hit_id == Some(button.hit_id));
+            data.set_global(
+                custom_buttons::pressed_binding(button.slot),
+                Scalar::Bool(held),
+            );
+        }
         let translate = |key: &str| runtime.translation(key);
         let language = runtime.text_generation();
         let mut paint = PaintFrame {
@@ -313,10 +327,12 @@ impl UiPresentationRuntime {
             base_data.set_global("#touch_utilities_open", Scalar::Bool(true));
             // The retained screen keeps the last bound scale, so measure every control at 1.
             let slots = (0..state.mod_buttons.len()).map(mod_buttons::layout_name);
+            let custom_slots = state.custom_buttons.iter().map(|button| custom_buttons::layout_name(button.slot));
             for name in CONTROLS
                 .iter()
                 .map(|(name, _)| (*name).to_owned())
                 .chain(slots)
+                .chain(custom_slots)
             {
                 base_data.set_global(editor::scale_binding(&name), Scalar::Num(1.));
             }
@@ -446,15 +462,15 @@ fn dpad_region(
 /// The authored layout plus presented mod buttons, all placeable, and the editor captions.
 fn layout_catalog(
     mod_buttons: &[ui::mod_touch::TouchButton],
+    custom_buttons: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
 ) -> Result<Catalog, json_ui::LoadError> {
     let mut layout: serde_json::Value =
         serde_json::from_slice(LAYOUT).expect("built-in touch layout parses");
-    mod_buttons::append_nodes(
-        layout["screen"]["controls"]
-            .as_array_mut()
-            .expect("touch controls array"),
-        mod_buttons,
-    );
+    let controls = layout["screen"]["controls"]
+        .as_array_mut()
+        .expect("touch controls array");
+    mod_buttons::append_nodes(controls, mod_buttons);
+    custom_buttons::append_nodes(controls, custom_buttons);
     editor::enable_placement(&mut layout);
     let controls = layout["screen"]["controls"]
         .as_array_mut()
@@ -526,6 +542,7 @@ fn region_bounds(
 fn placeable_control(id: u16) -> bool {
     (id != touch::LOOK_SURFACE && CONTROLS.iter().any(|&(_, control)| control == id))
         || touch::mod_button_slot(id).is_some()
+        || touch::CUSTOM_BUTTONS.contains(&id)
 }
 
 fn control_id(pressed: Option<&str>) -> Option<u16> {
@@ -535,6 +552,7 @@ fn control_id(pressed: Option<&str>) -> Option<u16> {
         .chain(UTILITY_ACTIONS)
         .find_map(|&(control, id)| (control == name).then_some(id))
         .or_else(|| mod_buttons::slot(name).and_then(touch::mod_button))
+        .or_else(|| custom_buttons::slot(name).and_then(touch::custom_button))
 }
 
 #[cfg(test)]
