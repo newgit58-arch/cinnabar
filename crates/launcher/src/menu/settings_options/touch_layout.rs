@@ -1939,6 +1939,10 @@ mod tests {
             text_color: [255; 4],
             pressed_text_color: [240, 240, 240, 255],
             font_size: 20,
+            border_color: [20, 30, 40, 255],
+            border_width: 3,
+            corner_radius: 10,
+            pressed_scale: 92,
         };
         assert!(layout.create_profile("Default"));
         assert!(layout.set_button_style("custom_12", style));
@@ -1957,6 +1961,27 @@ mod tests {
             "custom_12",
             TouchButtonStyle {
                 font_size: 33,
+                ..style
+            }
+        ));
+        assert!(!layout.set_button_style(
+            "custom_12",
+            TouchButtonStyle {
+                border_width: 9,
+                ..style
+            }
+        ));
+        assert!(!layout.set_button_style(
+            "custom_12",
+            TouchButtonStyle {
+                corner_radius: 17,
+                ..style
+            }
+        ));
+        assert!(!layout.set_button_style(
+            "custom_12",
+            TouchButtonStyle {
+                pressed_scale: 79,
                 ..style
             }
         ));
