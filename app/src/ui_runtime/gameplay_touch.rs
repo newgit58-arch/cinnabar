@@ -448,9 +448,7 @@ pub(crate) fn drive_gameplay_touch_targets(
                     || (*event
                         == launcher::menu::settings_options::touch_layout::TouchButtonEvent::LauncherEvent
                         && value.starts_with("GLFW_MOUSE_"));
-                if is_key_control
-                    && let Some(control) = parse_touch_event_key(&value)
-                {
+                if is_key_control && let Some(control) = parse_touch_event_key(&value) {
                     held_key_button_ids.insert(hit_id);
                     held_key_controls.push(control);
                 }
