@@ -3,7 +3,7 @@ use std::{collections::HashMap, num::NonZeroU64};
 
 use bevy::prelude::{Res, ResMut, Resource};
 use semantic_input::{
-    ActionSnapshot, BindingError, ControlSettings, DeviceFrame, InputContext, KeyboardMouseFrame,
+    ActionSnapshot, BindingError, ButtonEdges, ControlSettings, DeviceFrame, InputContext, KeyboardMouseFrame,
     PhysicalControl, ReleaseReason, RouterError, SemanticInputRouter, TouchContact,
 };
 
@@ -330,6 +330,103 @@ impl SemanticTouchTargets {
     /// appears twice.
     pub(crate) fn pressed_controls(&self) -> &[u16] {
         &self.2
+    }
+
+    /// Adds configured touch buttons to the same held-state and edge lanes as physical keys.
+    pub(crate) fn apply_custom_button_inputs(
+        &mut self,
+        buttons: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
+        contacts: &[TouchContact],
+        presses: &[u16],
+        keyboard: &mut Option<KeyboardMouseFrame>,
+    ) {
+        let held_ids = contacts.iter().filter_map(|contact| contact.hit_id).collect::<Vec<_>>();
+        let mut current = buttons
+            .iter()
+            .filter(|button| held_ids.contains(&button.hit_id))
+            .map(|button| button.control)
+            .collect::<Vec<_>>();
+        current.dedup_by(|left, right| left == right);
+        let previous = std::mem::take(&mut self.3);
+        let mut frame = keyboard.take().unwrap_or_default();
+        let physical_keys = frame.keys.clone();
+        let physical_mouse = frame.mouse_buttons.clone();
+
+        for control in &current {
+            match *control {
+                PhysicalControl::KeyboardUsage(code) => {
+                    if !frame.keys.contains(&code) {
+                        frame.keys.push(code);
+                    }
+                    if !previous.contains(control) && !physical_keys.contains(&code) {
+                        frame.key_edges.pressed.push(code);
+                    }
+                }
+                PhysicalControl::MouseButton(code) => {
+                    if !frame.mouse_buttons.contains(&code) {
+                        frame.mouse_buttons.push(code);
+                    }
+                    if !previous.contains(control) && !physical_mouse.contains(&code) {
+                        frame.mouse_edges.pressed.push(code);
+                    }
+                }
+                _ => {}
+            }
+        }
+        for control in &previous {
+            if current.contains(control) {
+                continue;
+            }
+            match *control {
+                PhysicalControl::KeyboardUsage(code) if !physical_keys.contains(&code) => {
+                    frame.key_edges.released.push(code);
+                }
+                PhysicalControl::MouseButton(code) if !physical_mouse.contains(&code) => {
+                    frame.mouse_edges.released.push(code);
+                }
+                _ => {}
+            }
+        }
+        for button in buttons.iter().filter(|button| presses.contains(&button.hit_id)) {
+            if held_ids.contains(&button.hit_id) || previous.contains(&button.control) {
+                continue;
+            }
+            match button.control {
+                PhysicalControl::KeyboardUsage(code) if !physical_keys.contains(&code) => {
+                    frame.key_edges.pressed.push(code);
+                    frame.key_edges.released.push(code);
+                }
+                PhysicalControl::MouseButton(code) if !physical_mouse.contains(&code) => {
+                    frame.mouse_edges.pressed.push(code);
+                    frame.mouse_edges.released.push(code);
+                }
+                _ => {}
+            }
+        }
+
+        frame.keys.sort_unstable();
+        frame.keys.dedup();
+        frame.mouse_buttons.sort_unstable();
+        frame.mouse_buttons.dedup();
+        frame.key_edges.pressed.sort_unstable();
+        frame.key_edges.pressed.dedup();
+        frame.key_edges.released.sort_unstable();
+        frame.key_edges.released.dedup();
+        frame.mouse_edges.pressed.sort_unstable();
+        frame.mouse_edges.pressed.dedup();
+        frame.mouse_edges.released.sort_unstable();
+        frame.mouse_edges.released.dedup();
+        self.3 = current;
+        if !frame.keys.is_empty()
+            || !frame.mouse_buttons.is_empty()
+            || !frame.key_edges.pressed.is_empty()
+            || !frame.key_edges.released.is_empty()
+            || !frame.mouse_edges.pressed.is_empty()
+            || !frame.mouse_edges.released.is_empty()
+            || frame.mouse_motion != [0.0; 2]
+        {
+            *keyboard = Some(frame);
+        }
     }
 
     pub fn clear(&mut self, contact_id: u64) {
