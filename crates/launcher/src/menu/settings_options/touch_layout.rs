@@ -1051,6 +1051,10 @@ impl TouchLayout {
                     .layer_modes
                     .keys()
                     .all(|layer| profile.layers.contains_key(layer))
+                && profile
+                    .layer_conditions
+                    .keys()
+                    .all(|layer| profile.layers.contains_key(layer))
                 && profile.assignments.iter().all(|(control, layer)| {
                     !control.is_empty() && control.len() <= 96 && profile.layers.contains_key(layer)
                 })
@@ -1064,6 +1068,12 @@ impl TouchLayout {
                     .is_none_or(|value| (25..=200).contains(&value))
                 && profile.button_styles.iter().all(|(control, style)| {
                     !control.is_empty() && control.len() <= 96 && valid_button_style(*style)
+                })
+                && profile.button_labels.iter().all(|(control, label)| {
+                    !control.is_empty()
+                        && control.len() <= 96
+                        && label.len() <= 96
+                        && !label.chars().any(char::is_control)
                 })
                 && profile.button_events.iter().all(|(control, events)| {
                     !control.is_empty()
