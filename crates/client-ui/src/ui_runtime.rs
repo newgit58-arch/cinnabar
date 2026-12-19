@@ -887,6 +887,11 @@ impl UiRuntime {
         changed
     }
 
+    /// The player's configured touch buttons, used by the physical input translator.
+    pub fn custom_touch_buttons(&self) -> Vec<launcher::menu::settings_options::touch_layout::CustomTouchButton> {
+        self.control_settings.custom_touch_buttons()
+    }
+
     /// Names controls in server text received from now on for this input mode.
     /// Whether the mode changed.
     pub fn set_input_mode(&mut self, mode: semantic_input::InputMode) -> bool {
