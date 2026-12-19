@@ -323,9 +323,7 @@ impl UiPresentationRuntime {
     }
 
     fn touch_layer_preview_label(&self) -> String {
-        use launcher::menu::settings_options::touch_layout::{
-            TouchGameState, TouchLayerOperation,
-        };
+        use launcher::menu::settings_options::touch_layout::{TouchGameState, TouchLayerOperation};
         let state = &self.screens.touch;
         let preview = state.preview_operation.is_some() || state.preview_game_state.is_some();
         let operation = state.preview_operation.unwrap_or(state.actual_operation);
