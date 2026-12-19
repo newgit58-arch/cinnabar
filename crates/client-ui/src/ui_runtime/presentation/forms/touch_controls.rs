@@ -60,6 +60,10 @@ pub(in super::super) struct TouchControls {
     mode: TouchControlMode,
     operation: launcher::menu::settings_options::touch_layout::TouchLayerOperation,
     game_state: launcher::menu::settings_options::touch_layout::TouchGameState,
+    actual_operation: launcher::menu::settings_options::touch_layout::TouchLayerOperation,
+    actual_game_state: launcher::menu::settings_options::touch_layout::TouchGameState,
+    preview_operation: Option<launcher::menu::settings_options::touch_layout::TouchLayerOperation>,
+    preview_game_state: Option<launcher::menu::settings_options::touch_layout::TouchGameState>,
     utilities_open: bool,
     debug_toggle_pending: bool,
     editor: Option<mod_ui::HudEditor>,
@@ -257,19 +261,84 @@ impl UiPresentationRuntime {
         true
     }
 
-    /// Updates the operation and scene used by Zalith-compatible layer visibility conditions.
+    /// Updates the live device operation and scene while preserving editor preview overrides.
     pub fn set_touch_layer_state(
         &mut self,
         operation: launcher::menu::settings_options::touch_layout::TouchLayerOperation,
         game_state: launcher::menu::settings_options::touch_layout::TouchGameState,
     ) -> bool {
         let state = &mut self.screens.touch;
+        state.actual_operation = operation;
+        state.actual_game_state = game_state;
+        let operation = state.preview_operation.unwrap_or(operation);
+        let game_state = state.preview_game_state.unwrap_or(game_state);
         if state.operation == operation && state.game_state == game_state {
             return false;
         }
         state.operation = operation;
         state.game_state = game_state;
         true
+    }
+
+    /// Cycles the editor's device preview through touch, physical mouse and gamepad.
+    pub fn cycle_touch_layer_preview_device(&mut self) -> bool {
+        use launcher::menu::settings_options::touch_layout::TouchLayerOperation;
+        let state = &mut self.screens.touch;
+        let current = state.preview_operation.unwrap_or(state.actual_operation);
+        let next = match current {
+            TouchLayerOperation::Touch => TouchLayerOperation::PhysicalMouse,
+            TouchLayerOperation::PhysicalMouse => TouchLayerOperation::Gamepad,
+            TouchLayerOperation::Gamepad => TouchLayerOperation::Touch,
+        };
+        state.preview_operation = Some(next);
+        state.operation = next;
+        true
+    }
+
+    /// Toggles the editor's scene preview between in-game and in-menu.
+    pub fn cycle_touch_layer_preview_scene(&mut self) -> bool {
+        use launcher::menu::settings_options::touch_layout::TouchGameState;
+        let state = &mut self.screens.touch;
+        let current = state.preview_game_state.unwrap_or(state.actual_game_state);
+        let next = match current {
+            TouchGameState::InGame => TouchGameState::InMenu,
+            TouchGameState::InMenu => TouchGameState::InGame,
+        };
+        state.preview_game_state = Some(next);
+        state.game_state = next;
+        true
+    }
+
+    /// Restores live device and scene state after editor preview.
+    pub fn reset_touch_layer_preview(&mut self) -> bool {
+        let state = &mut self.screens.touch;
+        if state.preview_operation.is_none() && state.preview_game_state.is_none() {
+            return false;
+        }
+        state.preview_operation = None;
+        state.preview_game_state = None;
+        state.operation = state.actual_operation;
+        state.game_state = state.actual_game_state;
+        true
+    }
+
+    fn touch_layer_preview_label(&self) -> String {
+        use launcher::menu::settings_options::touch_layout::{
+            TouchGameState, TouchLayerOperation,
+        };
+        let state = &self.screens.touch;
+        let operation = state.preview_operation.unwrap_or(state.actual_operation);
+        let game_state = state.preview_game_state.unwrap_or(state.actual_game_state);
+        let operation = match operation {
+            TouchLayerOperation::Touch => "Touch",
+            TouchLayerOperation::PhysicalMouse => "Mouse",
+            TouchLayerOperation::Gamepad => "Gamepad",
+        };
+        let game_state = match game_state {
+            TouchGameState::InGame => "In-Game",
+            TouchGameState::InMenu => "In-Menu",
+        };
+        format!("Preview: {operation} / {game_state}")
     }
 
     /// Whether the touch mode replaces the crosshair with interacting where the finger is.
