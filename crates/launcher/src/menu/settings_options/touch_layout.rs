@@ -1482,4 +1482,33 @@ mod tests {
         assert!(layout.layer_visible_in_mode("Combat", TouchControlMode::Touch));
         assert!(!layout.rename_active_layer(" "));
     }
+    #[test]
+    fn custom_button_styles_are_bounded_and_profile_specific() {
+        let mut layout = TouchLayout::default();
+        let style = TouchButtonStyle {
+            released_color: [120, 210, 255, 255],
+            pressed_color: [255, 210, 90, 255],
+            text_color: [255; 4],
+            pressed_text_color: [240, 240, 240, 255],
+            font_size: 20,
+        };
+        assert!(layout.set_button_style("custom_12", style));
+        assert_eq!(layout.button_style("custom_12"), style);
+        assert!(layout.create_profile("Styled"));
+        let mut alternate = style;
+        alternate.font_size = 10;
+        assert!(layout.set_button_style("custom_12", alternate));
+        assert!(layout.create_profile("Compact"));
+        assert!(layout.switch_profile("Styled"));
+        assert_eq!(layout.button_style("custom_12"), style);
+        let decoded =
+            serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
+        assert_eq!(decoded.button_style("custom_12"), style);
+        assert!(!layout.set_button_style(
+            "custom_12",
+            TouchButtonStyle { font_size: 33, ..style }
+        ));
+        assert!(!layout.set_button_style("", style));
+    }
+
 }
