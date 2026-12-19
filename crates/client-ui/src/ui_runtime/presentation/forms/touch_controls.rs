@@ -681,7 +681,7 @@ fn apply_joystick_style(
         }
         if let Some(knob) = child.get_mut("knob") {
             let size = format!("{}%", style.knob_size);
-            knob["size"] = serde_json::json!([size, size]);
+            knob["size"] = serde_json::json!([size.clone(), size]);
             if let Some(art) = knob["controls"]
                 .as_array_mut()
                 .and_then(|controls| controls.first_mut())
