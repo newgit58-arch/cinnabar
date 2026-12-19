@@ -1419,5 +1419,4 @@ mod tests {
         assert!(layout.layer_visible_in_mode("Combat", TouchControlMode::Touch));
         assert!(!layout.rename_active_layer(" "));
     }
-
 }
