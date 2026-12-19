@@ -876,8 +876,8 @@ mod custom_touch_button_tests {
     #[test]
     fn configured_touch_buttons_bind_to_the_selected_gameplay_action() {
         let mut options = super::super::SettingsOptions::default();
-        assert!(options.set(SettingId::TouchButton1Action.index(), 33));
-        assert!(options.set(SettingId::TouchButton2Action.index(), 5));
+        assert!(options.set(SettingId::TouchButton1Key.index(), 33));
+        assert!(options.set(SettingId::TouchButton2Key.index(), 5));
         let controls = options.controls().unwrap();
         let first = semantic_input::touch::custom_button(0).unwrap();
         let second = semantic_input::touch::custom_button(1).unwrap();
