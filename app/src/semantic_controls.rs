@@ -557,8 +557,8 @@ mod tests {
     use super::{SemanticInputRuntime, SemanticTouchTargets};
     use launcher::menu::settings_options::touch_layout::CustomTouchButton;
     use semantic_input::{
-        Action, ControllerFrame, DeviceFrame, InputMode, PhysicalControl, ReleaseReason,
-        TouchContact, touch,
+        Action, ButtonEdges, ControllerFrame, DeviceFrame, InputMode, KeyboardMouseFrame,
+        PhysicalControl, ReleaseReason, TouchContact, touch,
     };
 
     #[test]
