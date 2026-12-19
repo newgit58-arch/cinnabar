@@ -257,6 +257,12 @@ pub enum TouchButtonEvent {
     ToggleActiveLayerVisibility,
     ScrollUp,
     ScrollDown,
+    Key,
+    LauncherEvent,
+    SwitchLayer,
+    ShowLayer,
+    HideLayer,
+    SendText,
 }
 
 impl TouchButtonEvent {
@@ -272,12 +278,31 @@ impl TouchButtonEvent {
             Self::ToggleActiveLayerVisibility => "Toggle Layer",
             Self::ScrollUp => "Scroll Up",
             Self::ScrollDown => "Scroll Down",
+            Self::Key => "Key",
+            Self::LauncherEvent => "Launcher Event",
+            Self::SwitchLayer => "Switch Layer",
+            Self::ShowLayer => "Show Layer",
+            Self::HideLayer => "Hide Layer",
+            Self::SendText => "Send Text",
         }
+    }
+
+    /// Whether this event needs a string value in the event editor.
+    pub const fn requires_value(self) -> bool {
+        matches!(
+            self,
+            Self::Key
+                | Self::LauncherEvent
+                | Self::SwitchLayer
+                | Self::ShowLayer
+                | Self::HideLayer
+                | Self::SendText
+        )
     }
 
     /// Cycles the editor's event picker through supported actions.
     pub const fn from_index(index: u8) -> Self {
-        match index % 9 {
+        match index % 15 {
             0 => Self::ToggleUtilities,
             1 => Self::ToggleDebugOverlay,
             2 => Self::TogglePlayerList,
@@ -286,7 +311,13 @@ impl TouchButtonEvent {
             5 => Self::OpenPause,
             6 => Self::ToggleActiveLayerVisibility,
             7 => Self::ScrollUp,
-            _ => Self::ScrollDown,
+            8 => Self::ScrollDown,
+            9 => Self::Key,
+            10 => Self::LauncherEvent,
+            11 => Self::SwitchLayer,
+            12 => Self::ShowLayer,
+            13 => Self::HideLayer,
+            _ => Self::SendText,
         }
     }
 }
@@ -437,6 +468,8 @@ struct TouchLayoutProfile {
     #[serde(default)]
     button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
     #[serde(default)]
+    button_event_values: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
     button_styles: BTreeMap<String, TouchButtonStyle>,
     #[serde(default)]
     button_labels: BTreeMap<String, String>,
@@ -470,6 +503,8 @@ pub struct TouchLayout {
     joystick_style: Option<TouchJoystickStyle>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    button_event_values: BTreeMap<String, Vec<String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     button_styles: BTreeMap<String, TouchButtonStyle>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -607,6 +642,7 @@ impl TouchLayout {
                 joystick_sensitivity: self.joystick_sensitivity,
                 joystick_style: self.joystick_style,
                 button_events: self.button_events.clone(),
+                button_event_values: self.button_event_values.clone(),
                 button_styles: self.button_styles.clone(),
                 button_labels: self.button_labels.clone(),
             },
@@ -634,6 +670,7 @@ impl TouchLayout {
         self.joystick_sensitivity = target.joystick_sensitivity;
         self.joystick_style = target.joystick_style;
         self.button_events = target.button_events;
+        self.button_event_values = target.button_event_values;
         self.button_styles = target.button_styles;
         self.button_labels = target.button_labels;
         self.active_layer = target.active_layer;
@@ -954,6 +991,49 @@ impl TouchLayout {
             return false;
         }
         events.push(event);
+        let event_count = events.len();
+        self.button_event_values
+            .entry(control.to_owned())
+            .or_default()
+            .resize(event_count, String::new());
+        self.sync_active_profile();
+        true
+    }
+
+    /// Value associated with a payload-bearing event in an ordered tap sequence.
+    pub fn button_event_value(&self, control: &str, index: usize) -> &str {
+        self.button_event_values
+            .get(control)
+            .and_then(|values| values.get(index))
+            .map(String::as_str)
+            .unwrap_or("")
+    }
+
+    /// Stores a bounded payload for a payload-bearing event.
+    pub fn set_button_event_value(
+        &mut self,
+        control: &str,
+        index: usize,
+        value: &str,
+    ) -> bool {
+        if value.len() > 256 || value.chars().any(char::is_control) {
+            return false;
+        }
+        let Some(event_count) = self.button_events.get(control).map(Vec::len) else {
+            return false;
+        };
+        if index >= event_count {
+            return false;
+        }
+        let values = self
+            .button_event_values
+            .entry(control.to_owned())
+            .or_default();
+        values.resize(event_count, String::new());
+        if values[index] == value {
+            return false;
+        }
+        values[index] = value.to_owned();
         self.sync_active_profile();
         true
     }
@@ -970,6 +1050,14 @@ impl TouchLayout {
             events.remove(index);
             events.is_empty()
         };
+        if let Some(values) = self.button_event_values.get_mut(control) {
+            if index < values.len() {
+                values.remove(index);
+            }
+            if empty {
+                self.button_event_values.remove(control);
+            }
+        }
         if empty {
             self.button_events.remove(control);
         }
@@ -999,6 +1087,14 @@ impl TouchLayout {
         }
         let event = events.remove(from);
         events.insert(to, event);
+        let event_count = events.len();
+        let values = self
+            .button_event_values
+            .entry(control.to_owned())
+            .or_default();
+        values.resize(event_count, String::new());
+        let value = values.remove(from);
+        values.insert(to, value);
         self.sync_active_profile();
         true
     }
@@ -1064,6 +1160,7 @@ impl TouchLayout {
                     joystick_sensitivity: self.joystick_sensitivity,
                     joystick_style: self.joystick_style,
                     button_events: self.button_events.clone(),
+                    button_event_values: self.button_event_values.clone(),
                     button_styles: self.button_styles.clone(),
                     button_labels: self.button_labels.clone(),
                 },
@@ -1209,6 +1306,14 @@ impl TouchLayout {
             .filter(|style| valid_joystick_style(*style));
         self.button_events.retain(|control, events| {
             !control.is_empty() && control.len() <= 96 && events.len() <= MAX_TOUCH_BUTTON_EVENTS
+        });
+        self.button_event_values.retain(|control, values| {
+            self.button_events.get(control).is_some_and(|events| {
+                values.len() <= events.len()
+                    && values.iter().all(|value| {
+                        value.len() <= 256 && !value.chars().any(char::is_control)
+                    })
+            })
         });
         if self
             .active_profile
@@ -1887,4 +1992,28 @@ mod tests {
             serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
         assert_eq!(decoded.joystick_style(), style);
     }
+    #[test]
+    fn payload_event_values_follow_event_reorder_remove_and_profile_switch() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.create_profile("Default"));
+        assert!(layout.add_button_event("custom_3", TouchButtonEvent::Key));
+        assert!(layout.add_button_event("custom_3", TouchButtonEvent::SendText));
+        assert!(layout.set_button_event_value("custom_3", 0, "key.keyboard.w"));
+        assert!(layout.set_button_event_value("custom_3", 1, "/spawn"));
+        assert!(layout.create_profile("Payloads"));
+        assert!(layout.move_button_event("custom_3", 0, 1));
+        assert_eq!(layout.button_event_value("custom_3", 0), "/spawn");
+        assert_eq!(layout.button_event_value("custom_3", 1), "key.keyboard.w");
+        assert!(layout.remove_button_event("custom_3", 0));
+        assert_eq!(layout.button_event_value("custom_3", 0), "key.keyboard.w");
+        assert!(layout.switch_profile("Payloads"));
+        assert_eq!(layout.button_event_value("custom_3", 0), "key.keyboard.w");
+        assert_eq!(layout.button_event_value("custom_3", 1), "/spawn");
+        assert!(!layout.set_button_event_value("custom_3", 0, &"x".repeat(257)));
+        let decoded =
+            serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
+        assert_eq!(decoded.button_event_value("custom_3", 1), "/spawn");
+    }
+
+
 }
