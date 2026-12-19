@@ -365,7 +365,7 @@ impl UiPresentationRuntime {
                 }
                 Some("hud.text_row_next") => {
                     if let Some(editor) = &mut self.screens.touch.editor {
-                        let row = editor.draft().text_keyboard_row.wrapping_add(1) % 4;
+                        let row = editor.draft().text_keyboard_row.wrapping_add(1) % 5;
                         editor.set_text_keyboard_row(row);
                     }
                     return;
