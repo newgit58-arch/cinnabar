@@ -350,4 +350,26 @@ mod tests {
             None
         );
     }
+
+    #[test]
+    fn custom_button_placements_survive_settings_round_trip() {
+        let mut layout = TouchLayout::default();
+        layout.set("custom_0", [0.31, 0.62]);
+        layout.set_scaled("custom_1", [0.7, 0.2], 1.5);
+        layout.set("custom_99", [0.5, 0.5]);
+        let mut options = SettingsOptions::default();
+        options.set_touch_layout(layout);
+        let decoded = SettingsOptions::decode(&serde_json::to_vec(&options).unwrap()).unwrap();
+        assert_eq!(
+            decoded.touch_layout().position("custom_0"),
+            Some([0.31, 0.62])
+        );
+        assert_eq!(
+            decoded.touch_layout().position("custom_1"),
+            Some([0.7, 0.2])
+        );
+        assert_eq!(decoded.touch_layout().scale("custom_1"), 1.5);
+        assert_eq!(decoded.touch_layout().position("custom_99"), None);
+    }
+
 }
