@@ -280,6 +280,7 @@ pub struct SemanticTouchTargets(
     HashMap<u64, SemanticTouchTarget>,
     Vec<TouchContact>,
     Vec<u16>,
+    Vec<PhysicalControl>,
 );
 
 impl SemanticTouchTargets {
