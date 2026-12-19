@@ -1095,7 +1095,10 @@ impl UiPresentationRuntime {
         else {
             return;
         };
-        if !(id.starts_with("custom_") || ui::mod_touch::is_placement_name(&id)) {
+        if !(id.starts_with("custom_")
+            || ui::mod_touch::is_placement_name(&id)
+            || BUILTIN_BUTTON_STYLES.contains(&id.as_str()))
+        {
             return;
         }
         let fallback = if let Some(slot) = id
