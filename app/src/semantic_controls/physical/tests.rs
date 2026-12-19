@@ -803,7 +803,8 @@ fn switching_modes_does_not_leave_stale_touch_or_physical_input_state() {
     assert_eq!(snapshot.input_mode, InputMode::KeyboardMouse);
     assert!(snapshot.phases[Action::Jump as usize].held);
 
-    // Switch back to Touch mode while space is still physically held
+    // Switch back to Touch mode while space is still physically held. Hybrid input keeps
+    // the physical key active rather than dropping it when the preferred mode changes.
     app.world_mut()
         .insert_resource(client_state::EffectiveGameplayInputMode(InputMode::Touch));
 
@@ -811,7 +812,7 @@ fn switching_modes_does_not_leave_stale_touch_or_physical_input_state() {
     let mut runtime = app.world_mut().resource_mut::<SemanticInputRuntime>();
     let snapshot = runtime.finalize_routed_input().unwrap();
     assert_eq!(snapshot.input_mode, InputMode::Touch);
-    assert!(!snapshot.phases[Action::Jump as usize].held);
+    assert!(snapshot.phases[Action::Jump as usize].held);
 }
 
 #[test]
