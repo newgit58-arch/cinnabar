@@ -242,7 +242,7 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
         focus,
         driven,
         reserved: _,
-        effective_mode,
+        effective_mode: _,
         platform_buttons: _,
     } = inputs;
     let (_, window, cursor) = window.into_inner();
