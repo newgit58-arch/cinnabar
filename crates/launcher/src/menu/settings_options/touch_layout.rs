@@ -313,9 +313,21 @@ pub enum TouchLayerVisibility {
     InMenu,
 }
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TouchGameState {
+    #[default]
+    InGame,
+    InMenu,
+}
+
 impl TouchLayerVisibility {
-    const fn matches(self, state: TouchLayerVisibility) -> bool {
-        matches!(self, Self::Always) || self == state
+    const fn matches(self, state: TouchGameState) -> bool {
+        matches!(self, Self::Always)
+            || matches!(
+                (self, state),
+                (Self::InGame, TouchGameState::InGame) | (Self::InMenu, TouchGameState::InMenu)
+            )
     }
 
     const fn next(self) -> Self {
@@ -674,7 +686,7 @@ impl TouchLayout {
         &self,
         name: &str,
         operation: TouchLayerOperation,
-        game_state: TouchLayerVisibility,
+        game_state: TouchGameState,
     ) -> bool {
         if !self.layers.get(name).copied().unwrap_or(false) {
             return false;
@@ -1698,6 +1710,57 @@ mod tests {
         let decoded =
             serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
         assert_eq!(decoded.button_label("custom_4"), Some(""));
+    }
+
+    #[test]
+    fn layer_conditions_match_mouse_gamepad_and_game_scene_states() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.create_layer("Combat"));
+        assert!(layout.layer_visible_in_state(
+            "Combat",
+            TouchLayerOperation::Touch,
+            TouchGameState::InGame
+        ));
+        assert!(!layout.layer_visible_in_state(
+            "Combat",
+            TouchLayerOperation::PhysicalMouse,
+            TouchGameState::InGame
+        ));
+        assert!(!layout.layer_visible_in_state(
+            "Combat",
+            TouchLayerOperation::Gamepad,
+            TouchGameState::InGame
+        ));
+        assert!(layout.toggle_active_layer_hide_when_mouse());
+        assert!(layout.toggle_active_layer_hide_when_gamepad());
+        assert!(layout.layer_visible_in_state(
+            "Combat",
+            TouchLayerOperation::PhysicalMouse,
+            TouchGameState::InGame
+        ));
+        assert!(layout.layer_visible_in_state(
+            "Combat",
+            TouchLayerOperation::Gamepad,
+            TouchGameState::InGame
+        ));
+        assert!(layout.cycle_active_layer_visibility());
+        assert!(!layout.layer_visible_in_state(
+            "Combat",
+            TouchLayerOperation::Touch,
+            TouchGameState::InGame
+        ));
+        assert!(layout.layer_visible_in_state(
+            "Combat",
+            TouchLayerOperation::Touch,
+            TouchGameState::InMenu
+        ));
+        assert!(layout.create_profile("Menu"));
+        assert!(layout.cycle_active_layer_visibility());
+        assert!(layout.switch_profile("Menu"));
+        assert_eq!(
+            layout.layer_condition("Combat").visibility,
+            TouchLayerVisibility::InMenu
+        );
     }
 
 }
