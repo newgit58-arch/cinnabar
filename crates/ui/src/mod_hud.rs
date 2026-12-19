@@ -80,6 +80,9 @@ pub struct Hud {
     /// Hides editor labels while preserving native draggable outlines.
     #[serde(default)]
     pub hide_editor_labels: bool,
+    /// Enables host-owned text-widget creation and deletion tools for the touch editor.
+    #[serde(skip)]
+    pub allow_text_box_tools: bool,
     /// Optional client-authored JSON-UI chrome for a host-owned layout editor.
     #[serde(default)]
     pub surface: Option<crate::mod_panel::Surface>,

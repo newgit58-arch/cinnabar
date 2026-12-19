@@ -220,7 +220,38 @@ pub(super) fn catalog(
     if let Some(surface) = &hud.surface {
         controls.push(named(&format!("surface@{}", surface.screen), json!({})));
     } else {
-        let actions: &[(&str, &str)] = if hud.autosave {
+        let actions: &[(&str, &str)] = if hud.allow_text_box_tools && hud.autosave {
+            &[
+                ("close", "Done"),
+                ("text_add", "Text +"),
+                ("text_delete", "Delete"),
+                ("reset", "Reset"),
+                ("grid", "#grid_label"),
+                ("snap", "#snap_label"),
+            ]
+        } else if hud.allow_text_box_tools && history_buttons {
+            &[
+                ("save", "Save"),
+                ("cancel", "Cancel"),
+                ("undo", "Undo"),
+                ("redo", "Redo"),
+                ("reset", "Reset"),
+                ("text_add", "Text +"),
+                ("text_delete", "Delete"),
+                ("grid", "#grid_label"),
+                ("snap", "#snap_label"),
+            ]
+        } else if hud.allow_text_box_tools {
+            &[
+                ("save", "Save"),
+                ("cancel", "Cancel"),
+                ("reset", "Reset"),
+                ("text_add", "Text +"),
+                ("text_delete", "Delete"),
+                ("grid", "#grid_label"),
+                ("snap", "#snap_label"),
+            ]
+        } else if hud.autosave {
             &[
                 ("close", "Done"),
                 ("reset", "Reset"),

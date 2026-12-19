@@ -25,7 +25,7 @@ use json_ui::{Catalog, Context, DataSource, Scalar, ViewState};
 use std::sync::Arc;
 use ui::{
     FONT_DESIGN_PIXEL_TEXELS,
-    mod_hud::{EditorResult, Hud},
+    mod_hud::{Card, EditorResult, Hud},
 };
 use ui_engine::frame::EngineFrame;
 use ui_engine::{

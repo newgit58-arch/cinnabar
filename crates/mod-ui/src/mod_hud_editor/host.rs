@@ -54,6 +54,67 @@ impl HudEditor {
         editor.snap = true;
         Ok(editor)
     }
+    /// Adds one validated card to the live draft; history captures the structural edit.
+    pub fn add_card(&mut self, card: Card) -> Result<(), String> {
+        self.cancel_pointer_input();
+        self.settle_anchor_motion();
+        if self.draft.cards.len() >= ui::mod_hud::MAX_HUD_CARDS {
+            return Err("The layout has reached its widget limit".into());
+        }
+        let mut candidate = self.draft.clone();
+        candidate.cards.push(card.clone());
+        candidate.validate()?;
+        self.draft.cards.push(card);
+        self.selected = Some(self.draft.cards.len() - 1);
+        self.hovered = None;
+        self.catalog = None;
+        self.frame = None;
+        self.data_dirty = true;
+        self.checkpoint();
+        Ok(())
+    }
+
+    /// Removes one card by stable ID, allowing history to restore deleted widgets.
+    pub fn remove_card(&mut self, id: &str) -> bool {
+        let Some(index) = self.draft.cards.iter().position(|card| card.id == id) else {
+            return false;
+        };
+        self.cancel_pointer_input();
+        self.settle_anchor_motion();
+        self.draft.cards.remove(index);
+        self.hidden.remove(id);
+        self.selected = self.selected.and_then(|selected| {
+            if selected == index {
+                (!self.draft.cards.is_empty()).then_some(index.min(self.draft.cards.len() - 1))
+            } else if selected > index {
+                Some(selected - 1)
+            } else {
+                Some(selected)
+            }
+        });
+        self.hovered = self.hovered.and_then(|hovered| {
+            if hovered == index {
+                None
+            } else if hovered > index {
+                Some(hovered - 1)
+            } else {
+                Some(hovered)
+            }
+        });
+        self.catalog = None;
+        self.frame = None;
+        self.data_dirty = true;
+        self.checkpoint();
+        true
+    }
+
+    /// Stable ID of the currently selected widget, if any.
+    pub fn selected_card_id(&self) -> Option<&str> {
+        self.selected
+            .and_then(|index| self.draft.cards.get(index))
+            .map(|card| card.id.as_str())
+    }
+
     /// Current artwork and placement, shared by native previews and the editor chrome.
     pub fn draft(&self) -> &Hud {
         &self.draft

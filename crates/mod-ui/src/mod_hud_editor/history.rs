@@ -8,6 +8,7 @@ const HISTORY_LIMIT: usize = 64;
 
 #[derive(Clone, PartialEq)]
 struct Layout {
+    cards: Vec<ui::mod_hud::Card>,
     placements: Vec<Placement>,
     hidden: HashSet<String>,
     /// Whether this draft still includes a reset after undo and redo.
@@ -18,6 +19,7 @@ impl Layout {
     /// Captures authored placement values without cloning card content or native caches.
     fn capture(hud: &Hud, hidden: &HashSet<String>, reset: bool) -> Self {
         Self {
+            cards: hud.cards.clone(),
             placements: hud.cards.iter().map(Placement::capture).collect(),
             hidden: hidden.clone(),
             reset,
@@ -26,6 +28,18 @@ impl Layout {
 
     /// Restores matching IDs while leaving republished content and newly added cards intact.
     fn restore(&self, hud: &mut Hud, hidden: &mut HashSet<String>) -> bool {
+        let current = std::mem::take(&mut hud.cards);
+        hud.cards = self
+            .cards
+            .iter()
+            .map(|snapshot| {
+                current
+                    .iter()
+                    .find(|card| card.id == snapshot.id)
+                    .cloned()
+                    .unwrap_or_else(|| snapshot.clone())
+            })
+            .collect();
         let mut resized = false;
         for card in &mut hud.cards {
             if let Some(placement) = self.placements.iter().find(|p| p.id == card.id) {
@@ -74,11 +88,23 @@ impl History {
     }
 
     /// Reflows every history point without recording a viewport change as an edit.
-    pub(super) fn reflow_factory(&mut self, rebase: impl Fn(&mut Placement)) {
+    pub(super) fn reflow_factory(
+        &mut self,
+        geometry: &[ui::mod_hud::Card],
+        rebase: impl Fn(&mut Placement),
+    ) {
         for layout in std::iter::once(&mut self.current)
             .chain(self.undo.iter_mut())
             .chain(self.redo.iter_mut())
         {
+            for card in &mut layout.cards {
+                if let Some(next) = geometry.iter().find(|next| next.id == card.id) {
+                    card.editor_size = next.editor_size;
+                    card.reset_anchor = next.reset_anchor;
+                    card.reset_offset = next.reset_offset;
+                    card.reset_scale = next.reset_scale;
+                }
+            }
             for placement in &mut layout.placements {
                 rebase(placement);
             }

@@ -222,10 +222,13 @@ impl UiPresentationRuntime {
                     .reflow_factory(&cards)
                     .expect("measured touch controls retain their identities");
             } else {
+                self.screens.touch.editor_saved =
+                    Some(self.screens.touch.saved.clone());
                 self.screens.touch.editor = Some(
                     mod_ui::HudEditor::new(&Hud {
                         cards,
                         resizable: true,
+                        allow_text_box_tools: true,
                         scale_range: Some(ui::mod_touch::TOUCH_CONTROL_SCALE),
                         ..Hud::default()
                     })
@@ -311,8 +314,141 @@ impl UiPresentationRuntime {
     }
     /// Routes a single captured pointer in window-logical coordinates.
     pub fn touch_editor_pointer(&mut self, at: [f32; 2], pressed: bool, held: bool) {
+        let action = self
+            .screens
+            .touch
+            .editor
+            .as_ref()
+            .and_then(|editor| editor.action_at(at))
+            .map(str::to_owned);
+        if pressed && !held {
+            match action.as_deref() {
+                Some("hud.text_add") => {
+                    self.add_touch_text_box();
+                    return;
+                }
+                Some("hud.text_delete") => {
+                    self.remove_selected_touch_text_box();
+                    return;
+                }
+                _ => {}
+            }
+        }
         if let Some(editor) = &mut self.screens.touch.editor {
             editor.host_pointer(at, pressed, held);
+        }
+        self.sync_touch_text_boxes_with_editor();
+    }
+
+    /// Adds a default text widget to the live draft; it is committed only when Save is pressed.
+    fn add_touch_text_box(&mut self) {
+        use launcher::menu::settings_options::touch_layout::{
+            TouchTextBox, text_box_placement_name,
+        };
+        let state = &mut self.screens.touch;
+        if state.editor.is_none() {
+            return;
+        }
+        let mut serial = 1;
+        while state
+            .saved
+            .text_boxes()
+            .contains_key(&format!("text{serial}"))
+        {
+            serial += 1;
+        }
+        let id = format!("text{serial}");
+        let widget = TouchTextBox::default();
+        if !state.saved.set_text_box(&id, widget.clone()) {
+            return;
+        }
+        let index = state.saved.text_boxes().len().saturating_sub(1);
+        let card = Card {
+            id: text_box_placement_name(&id),
+            editor_label: widget.label.clone(),
+            editor_size: Some([f32::from(widget.width), f32::from(widget.height)]),
+            anchor: ui::mod_hud::Anchor::TopCenter,
+            offset: [-48., 72. + index as f32 * 34.],
+            background_opacity: 0.,
+            width: f32::from(widget.width),
+            ..Card::default()
+        };
+        if state
+            .editor
+            .as_mut()
+            .is_none_or(|editor| editor.add_card(card).is_err())
+        {
+            state.saved.remove_text_box(&id);
+            return;
+        }
+        state.catalog = None;
+        state.base = None;
+        state.base_viewport = None;
+        state.editor_viewport = None;
+    }
+
+    /// Deletes only a selected text widget; built-in and mod controls remain protected.
+    fn remove_selected_touch_text_box(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(card_id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let Some(id) = card_id.strip_prefix("textbox_") else {
+            return;
+        };
+        let id = id.to_owned();
+        if state.saved.remove_text_box(&id)
+            && state
+                .editor
+                .as_mut()
+                .is_some_and(|editor| editor.remove_card(&card_id))
+        {
+            state.catalog = None;
+            state.base = None;
+            state.base_viewport = None;
+            state.editor_viewport = None;
+        }
+    }
+
+    /// Synchronizes text-box definitions with editor history after add, delete, undo or redo.
+    fn sync_touch_text_boxes_with_editor(&mut self) {
+        use launcher::menu::settings_options::touch_layout::TouchTextBox;
+        let Some(editor) = self.screens.touch.editor.as_ref() else {
+            return;
+        };
+        let ids: std::collections::BTreeSet<String> = editor
+            .draft()
+            .cards
+            .iter()
+            .filter_map(|card| card.id.strip_prefix("textbox_").map(str::to_owned))
+            .collect();
+        let state = &mut self.screens.touch;
+        let removed: Vec<_> = state
+            .saved
+            .text_boxes()
+            .keys()
+            .filter(|id| !ids.contains(*id))
+            .cloned()
+            .collect();
+        let mut changed = false;
+        for id in removed {
+            changed |= state.saved.remove_text_box(&id);
+        }
+        for id in ids {
+            if !state.saved.text_boxes().contains_key(&id) {
+                changed |= state.saved.set_text_box(&id, TouchTextBox::default());
+            }
+        }
+        if changed {
+            state.catalog = None;
+            state.base = None;
+            state.base_viewport = None;
+            state.editor_viewport = None;
         }
     }
     /// Cancels a finger independently from Save/Cancel for the whole draft.
@@ -341,6 +477,13 @@ impl UiPresentationRuntime {
     pub fn close_touch_editor(&mut self) -> bool {
         let state = &mut self.screens.touch;
         let mut changed = state.editor.take().is_some() | state.editor_viewport.take().is_some();
+        if let Some(saved) = state.editor_saved.take() {
+            state.saved = saved;
+            state.base = None;
+            state.base_viewport = None;
+            state.catalog = None;
+            changed = true;
+        }
         if let Some(buttons) = state.deferred_mod_buttons.take() {
             state.install_mod_buttons(buttons.iter().map(|(owner, button)| (*owner, button)));
             changed = true;
@@ -411,6 +554,7 @@ impl UiPresentationRuntime {
         });
         if let Some(layout) = &layout {
             self.screens.touch.saved = layout.clone();
+            self.screens.touch.editor_saved = None;
             self.screens.touch.base = None;
             self.screens.touch.base_viewport = None;
         }

@@ -28,7 +28,7 @@ impl HudEditor {
                 .unwrap();
             rebase_placement(placement, previous, next, self.viewport);
         };
-        self.history.reflow_factory(rebase);
+        self.history.reflow_factory(geometry, rebase);
         for hud in [&mut self.draft, &mut self.committed] {
             for card in &mut hud.cards {
                 let mut placement = Placement::capture(card);

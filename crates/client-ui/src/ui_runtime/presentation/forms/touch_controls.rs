@@ -61,6 +61,8 @@ pub(in super::super) struct TouchControls {
     utilities_open: bool,
     debug_toggle_pending: bool,
     editor: Option<mod_ui::HudEditor>,
+    /// Original settings snapshot restored if the user cancels the editor transaction.
+    editor_saved: Option<launcher::menu::settings_options::touch_layout::TouchLayout>,
     /// Geometry last installed in the editor, independent of ordinary HUD paints.
     editor_viewport: Option<([f32; 2], f32, ui::SafeArea)>,
     pub(super) saved: launcher::menu::settings_options::touch_layout::TouchLayout,
