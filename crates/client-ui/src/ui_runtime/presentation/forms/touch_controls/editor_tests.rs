@@ -663,3 +663,48 @@ fn touch_editor_can_change_authored_text_widget_font_and_background() {
         None
     );
 }
+
+
+#[test]
+fn authored_text_widgets_accept_keyboard_text_edits_when_edit_mode_is_enabled() {
+    let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
+        return;
+    };
+    let click_action = |presentation: &mut UiPresentationRuntime, action: &str| {
+        let [x, y, width, height] = presentation
+            .touch_editor_action_bounds(action)
+            .expect("text editor action is visible");
+        let at = [x + width / 2.0, y + height / 2.0];
+        presentation.touch_editor_pointer(at, true, false);
+        presentation.touch_editor_pointer(at, false, false);
+    };
+    click_action(&mut presentation, "hud.text_add");
+    paint(&mut presentation, &runtime, [1280, 720]);
+    let id = presentation
+        .screens
+        .touch
+        .saved
+        .text_boxes()
+        .keys()
+        .next()
+        .cloned()
+        .expect("Text + creates a widget");
+    let bounds = presentation
+        .touch_editor_bounds(&format!("textbox_{id}"))
+        .expect("new widget is selectable");
+    let at = [bounds[0] + bounds[2] / 2.0, bounds[1] + bounds[3] / 2.0];
+    presentation.touch_editor_pointer(at, true, true);
+    presentation.touch_editor_pointer(at, false, false);
+    click_action(&mut presentation, "hud.text_mode");
+    presentation.touch_editor_key("H", Default::default());
+    presentation.touch_editor_key("i", Default::default());
+    assert_eq!(
+        presentation.screens.touch.saved.text_boxes()[&id].label,
+        "TextHi"
+    );
+    presentation.touch_editor_key("Backspace", Default::default());
+    assert_eq!(
+        presentation.screens.touch.saved.text_boxes()[&id].label,
+        "TextH"
+    );
+}
