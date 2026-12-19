@@ -224,15 +224,6 @@ impl UiPresentationRuntime {
         content: [f32; 2],
     ) -> Result<(), UiPresentationError> {
         let state = &mut self.screens.touch;
-        if state.enabled || state.editor.is_some() {
-            let configured_buttons = runtime.custom_touch_buttons();
-            if state.custom_buttons.as_slice() != configured_buttons {
-                state.custom_buttons = configured_buttons.to_vec();
-                state.catalog = None;
-                state.base_viewport = None;
-                state.editor_viewport = None;
-            }
-        }
         if !state.enabled && state.editor.is_none() {
             return Ok(());
         }
