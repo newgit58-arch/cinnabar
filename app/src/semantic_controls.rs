@@ -867,6 +867,4 @@ mod tests {
         assert_eq!(keyboard.mouse_edges.pressed, [1]);
         assert_eq!(keyboard.mouse_edges.released, [1]);
     }
-
-
 }

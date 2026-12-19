@@ -1033,12 +1033,7 @@ impl TouchLayout {
     }
 
     /// Stores a bounded payload for a payload-bearing event.
-    pub fn set_button_event_value(
-        &mut self,
-        control: &str,
-        index: usize,
-        value: &str,
-    ) -> bool {
+    pub fn set_button_event_value(&mut self, control: &str, index: usize, value: &str) -> bool {
         if value.len() > 256 || value.chars().any(char::is_control) {
             return false;
         }
@@ -1333,9 +1328,9 @@ impl TouchLayout {
         self.button_event_values.retain(|control, values| {
             self.button_events.get(control).is_some_and(|events| {
                 values.len() <= events.len()
-                    && values.iter().all(|value| {
-                        value.len() <= 256 && !value.chars().any(char::is_control)
-                    })
+                    && values
+                        .iter()
+                        .all(|value| value.len() <= 256 && !value.chars().any(char::is_control))
             })
         });
         if self
@@ -1851,7 +1846,10 @@ mod tests {
         );
         assert_eq!(TouchButtonEvent::from_index(9), TouchButtonEvent::Key);
         assert_eq!(TouchButtonEvent::from_index(14), TouchButtonEvent::SendText);
-        assert_eq!(TouchButtonEvent::from_index(15), TouchButtonEvent::ToggleUtilities);
+        assert_eq!(
+            TouchButtonEvent::from_index(15),
+            TouchButtonEvent::ToggleUtilities
+        );
         assert!(TouchButtonEvent::from_index(9).requires_value());
         assert!(!TouchButtonEvent::from_index(7).requires_value());
     }
@@ -2038,6 +2036,4 @@ mod tests {
             serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
         assert_eq!(decoded.button_event_value("custom_3", 1), "/spawn");
     }
-
-
 }

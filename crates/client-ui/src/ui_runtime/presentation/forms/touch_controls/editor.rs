@@ -973,9 +973,7 @@ impl UiPresentationRuntime {
         } else if self.screens.touch.event_value_edit_mode {
             let state = &mut self.screens.touch;
             let remaining = 256_usize.saturating_sub(state.event_value_draft.chars().count());
-            state
-                .event_value_draft
-                .extend(text.chars().take(remaining));
+            state.event_value_draft.extend(text.chars().take(remaining));
         } else if self.screens.touch.button_label_edit_mode {
             let state = &mut self.screens.touch;
             let remaining = 96_usize.saturating_sub(state.button_label_draft.chars().count());

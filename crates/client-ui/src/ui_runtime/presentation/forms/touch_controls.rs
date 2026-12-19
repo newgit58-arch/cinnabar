@@ -208,20 +208,22 @@ impl UiPresentationRuntime {
         &self,
         hit_id: u16,
     ) -> Vec<launcher::menu::settings_options::touch_layout::TouchButtonEvent> {
-        self.touch_button_placement(hit_id).map_or_else(Vec::new, |name| {
-            self.screens.touch.saved.button_events(&name).to_vec()
-        })
+        self.touch_button_placement(hit_id)
+            .map_or_else(Vec::new, |name| {
+                self.screens.touch.saved.button_events(&name).to_vec()
+            })
     }
 
     /// Payload associated with one configured touch button event.
     pub fn touch_button_event_value(&self, hit_id: u16, index: usize) -> String {
-        self.touch_button_placement(hit_id).map_or_else(String::new, |name| {
-            self.screens
-                .touch
-                .saved
-                .button_event_value(&name, index)
-                .to_owned()
-        })
+        self.touch_button_placement(hit_id)
+            .map_or_else(String::new, |name| {
+                self.screens
+                    .touch
+                    .saved
+                    .button_event_value(&name, index)
+                    .to_owned()
+            })
     }
 
     /// Sets on-screen touch control opacity as a bounded percentage (`15..=100`).
