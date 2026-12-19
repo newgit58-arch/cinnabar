@@ -65,6 +65,8 @@ pub(in super::super) struct TouchControls {
     text_edit_mode: bool,
     /// Current event type selected by the touch editor's sequence picker.
     selected_event_kind: u8,
+    /// Index of the event currently selected for sequence editing.
+    selected_event_index: usize,
     /// Original settings snapshot restored if the user cancels the editor transaction.
     editor_saved: Option<launcher::menu::settings_options::touch_layout::TouchLayout>,
     /// Geometry last installed in the editor, independent of ordinary HUD paints.
