@@ -82,6 +82,13 @@ pub(crate) fn collect_raw_input(
     let mut translated = translate_device_frame(inputs);
     if let Some((events, lost)) = ordered {
         translated.frame.window_focus_lost |= lost;
+        if !translated.frame.window_focus_lost
+            && translated.frame.keyboard_mouse.is_none()
+            && (!events.events().is_empty() || events.overflowed())
+        {
+            // Ordered taps and wheel events can arrive between held-state samples.
+            translated.frame.keyboard_mouse = Some(KeyboardMouseFrame::default());
+        }
         translated.frame.desktop_events = Some(events);
     }
     let gated = translated.frame.window_focus_lost;
@@ -316,6 +323,15 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
                     super_key: sampled_key(KeyCode::SuperLeft) || sampled_key(KeyCode::SuperRight),
                 },
             }
+        })
+        .filter(|keyboard| {
+            !keyboard.keys.is_empty()
+                || !keyboard.mouse_buttons.is_empty()
+                || !keyboard.key_edges.pressed.is_empty()
+                || !keyboard.key_edges.released.is_empty()
+                || !keyboard.mouse_edges.pressed.is_empty()
+                || !keyboard.mouse_edges.released.is_empty()
+                || keyboard.mouse_motion != [0.0; 2]
         });
     let bounded_gamepads = select_lowest_by_key(gamepads.iter(), MAX_CONTROLLERS, |(entity, _)| {
         u64::from(entity.index().index())
