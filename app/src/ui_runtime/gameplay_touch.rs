@@ -35,17 +35,18 @@ const LOOK_GAIN: [f32; 2] = [4.0, 2.0];
 fn parse_touch_event_key(name: &str) -> Option<PhysicalControl> {
     let lower = name.trim().to_ascii_lowercase();
     let mouse_name = lower
-        .strip_prefix("mouse.")
+        .strip_prefix("glfw_mouse_")
+        .or_else(|| lower.strip_prefix("mouse."))
         .or_else(|| lower.strip_prefix("mouse_"))
         .unwrap_or(&lower);
-    let mouse_name = mouse_name.replace(['_', '-', ' '], "");
+    let mouse_name = mouse_name.replace(['_', '-', ' ', '.'], "");
     let mouse = match mouse_name.as_str() {
-        "left" | "leftmouse" | "button1" | "mouse1" => Some(1),
-        "right" | "rightmouse" | "button2" | "mouse2" => Some(2),
-        "middle" | "middlemouse" | "button3" | "mouse3" => Some(3),
-        "button4" | "mouse4" => Some(4),
-        "button5" | "mouse5" => Some(5),
-        _ => None,
+        "left" | "leftmouse" | "button1" | "mouse1" | "1" => Some(1),
+        "right" | "rightmouse" | "button2" | "mouse2" | "2" => Some(2),
+        "middle" | "middlemouse" | "button3" | "mouse3" | "3" => Some(3),
+        "button4" | "mouse4" | "4" => Some(4),
+        "button5" | "mouse5" | "5" => Some(5),
+    _ => None,
     };
     if let Some(button) = mouse {
         return Some(PhysicalControl::MouseButton(button));
@@ -54,11 +55,37 @@ fn parse_touch_event_key(name: &str) -> Option<PhysicalControl> {
         .strip_prefix("glfw_key_")
         .or_else(|| lower.strip_prefix("key.keyboard."))
         .unwrap_or(&lower)
-        .replace(['_', '-', ' '], "");
+        .replace(['_', '-', ' ', '.'], "");
     KEYBOARD_USAGES.iter().find_map(|(candidate, usage)| {
         let debug = format!("{candidate:?}").to_ascii_lowercase();
-        let short = debug.strip_prefix("key").unwrap_or(&debug);
-        (key == debug || key == short || key == format!("keykeyboard{short}"))
+        let short = debug
+            .strip_prefix("key")
+            .or_else(|| debug.strip_prefix("digit"))
+            .unwrap_or(&debug);
+        let alias = match debug.as_str() {
+            "shiftleft" => "leftshift",
+            "shiftright" => "rightshift",
+            "controlleft" => "leftcontrol",
+            "controlright" => "rightcontrol",
+            "altleft" => "leftalt",
+            "altright" => "rightalt",
+            "superleft" => "leftsuper",
+            "superright" => "rightsuper",
+            "numpaddivide" => "kpdivide",
+            "numpadmultiply" => "kpmultiply",
+            "numpadsubtract" => "kpsubtract",
+            "numpadadd" => "kpadd",
+            "numpadenter" => "kpenter",
+            "numpaddecimal" => "kpdecimal",
+            "numpadequal" => "kpequal",
+            name if name.starts_with("numpad") => {
+                // GLFW calls the numeric keypad keys KP_0 through KP_9.
+                return (key == format!("kp{}", &name["numpad".len()..]))
+                    .then_some(PhysicalControl::KeyboardUsage(*usage));
+            }
+            _ => "",
+        };
+        (key == debug || key == short || key == alias || key == format!("keykeyboard{short}"))
             .then_some(PhysicalControl::KeyboardUsage(*usage))
     })
 }
@@ -447,6 +474,28 @@ pub(crate) fn drive_gameplay_touch_targets(
                     }
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::LauncherEvent => {
                         match event_value.as_str() {
+                            "launcher.event.switch_ime" | "switch_ime" => {
+                                ui.open_chat(&mut player);
+                                terminal_event = true;
+                            }
+                            "launcher.event.switch_menu" | "switch_menu" => {
+                                if let Some(menu) = menu.as_mut() {
+                                    menu.open_pause();
+                                }
+                                terminal_event = true;
+                            }
+                            "launcher.event.scroll_up.single" | "scroll_up.single" => {
+                                write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
+                            }
+                            "launcher.event.scroll_down.single" | "scroll_down.single" => {
+                                write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
+                            }
+                            "launcher.event.scroll_up" | "scroll_up" => {
+                                write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
+                            }
+                            "launcher.event.scroll_down" | "scroll_down" => {
+                                write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
+                            }
                             "toggle_utilities" => presentation.toggle_touch_utilities(),
                             "toggle_debug_overlay" => {
                                 presentation.request_touch_debug_toggle();
@@ -460,11 +509,11 @@ pub(crate) fn drive_gameplay_touch_targets(
                                 ui.emotes_mut().open();
                                 presentation.close_touch_utilities();
                             }
-                            "open_chat" | "switch_ime" => {
+                            "open_chat" => {
                                 ui.open_chat(&mut player);
                                 terminal_event = true;
                             }
-                            "open_pause" | "switch_menu" => {
+                            "open_pause" => {
                                 if let Some(menu) = menu.as_mut() {
                                     menu.open_pause();
                                 }
@@ -473,11 +522,10 @@ pub(crate) fn drive_gameplay_touch_targets(
                             "toggle_active_layer_visibility" => {
                                 presentation.toggle_touch_active_layer_visibility();
                             }
-                            "scroll_up" => {
-                                write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
-                            }
-                            "scroll_down" => {
-                                write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
+                            _ if event_value.starts_with("GLFW_MOUSE_") => {
+                                if let Some(control) = parse_touch_event_key(&event_value) {
+                                    targets.queue_key_pulse(control);
+                                }
                             }
                             _ => {}
                         }
