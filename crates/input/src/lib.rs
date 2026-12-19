@@ -82,7 +82,7 @@ pub mod touch {
     /// never enter the gameplay router's layout.
     pub const MOD_BUTTONS: std::ops::Range<u16> = 64..80;
     /// Player-created touch buttons; each slot is mapped to a gameplay action by settings.
-    pub const CUSTOM_BUTTONS: std::ops::Range<u16> = 80..84;
+    pub const CUSTOM_BUTTONS: std::ops::Range<u16> = 80..88;
 
     /// The hit id of a player-created touch button slot.
     pub fn custom_button(slot: usize) -> Option<u16> {
