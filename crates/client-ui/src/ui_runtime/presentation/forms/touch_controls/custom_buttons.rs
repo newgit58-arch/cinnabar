@@ -87,11 +87,16 @@ pub(super) fn append_nodes(
 mod tests {
     use super::*;
     use launcher::menu::settings_options::touch_layout::TouchButtonStyle;
+    use semantic_input::PhysicalControl;
 
     #[test]
     fn custom_button_nodes_carry_border_radius_and_pressed_scale() {
-        let mut button = CustomTouchButton::default();
-        button.slot = 12;
+        let button = CustomTouchButton {
+            slot: 12,
+            hit_id: 120,
+            control: PhysicalControl::KeyboardUsage(0x1a),
+            label: "W",
+        };
         let style = TouchButtonStyle {
             border_color: [20, 30, 40, 255],
             border_width: 3,
