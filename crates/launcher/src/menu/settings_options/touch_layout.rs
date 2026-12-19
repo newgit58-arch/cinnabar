@@ -1843,16 +1843,17 @@ mod tests {
     }
 
     #[test]
-    fn event_picker_cycles_through_scroll_actions() {
+    fn event_picker_includes_payload_bearing_zalith_actions() {
         assert_eq!(TouchButtonEvent::from_index(7), TouchButtonEvent::ScrollUp);
         assert_eq!(
             TouchButtonEvent::from_index(8),
             TouchButtonEvent::ScrollDown
         );
-        assert_eq!(
-            TouchButtonEvent::from_index(9),
-            TouchButtonEvent::ToggleUtilities
-        );
+        assert_eq!(TouchButtonEvent::from_index(9), TouchButtonEvent::Key);
+        assert_eq!(TouchButtonEvent::from_index(14), TouchButtonEvent::SendText);
+        assert_eq!(TouchButtonEvent::from_index(15), TouchButtonEvent::ToggleUtilities);
+        assert!(TouchButtonEvent::from_index(9).requires_value());
+        assert!(!TouchButtonEvent::from_index(7).requires_value());
     }
 
     #[test]
