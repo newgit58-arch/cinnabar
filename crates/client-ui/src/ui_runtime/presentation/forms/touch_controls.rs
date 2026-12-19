@@ -354,7 +354,12 @@ impl UiPresentationRuntime {
         for (slot, button) in state.mod_buttons.iter().enumerate() {
             data.set_global(
                 mod_buttons::label_binding(slot),
-                Scalar::Text(button.label.clone()),
+                Scalar::Text(
+                    state.saved
+                        .button_label(&ui::mod_touch::placement_name(&button.id))
+                        .unwrap_or(&button.label)
+                        .to_owned(),
+                ),
             );
             let id = touch::mod_button(slot);
             let held = id.is_some() && state.contacts.iter().any(|c| c.hit_id == id);
@@ -363,7 +368,12 @@ impl UiPresentationRuntime {
         for button in &state.custom_buttons {
             data.set_global(
                 custom_buttons::label_binding(button.slot),
-                Scalar::Text(button.label.into()),
+                Scalar::Text(
+                    state.saved
+                        .button_label(&custom_buttons::layout_name(button.slot))
+                        .unwrap_or(button.label)
+                        .to_owned(),
+                ),
             );
             let held = state
                 .contacts
