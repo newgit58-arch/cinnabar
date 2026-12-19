@@ -931,6 +931,9 @@
     ],
     "controls": [
       {
+        "border@cinnabar_touch.mod_button_border": {}
+      },
+      {
         "idle@cinnabar_touch.mod_button_idle": {}
       },
       {
@@ -945,21 +948,43 @@
       }
     ]
   },
-  "mod_button_idle": {
+  "mod_button_border": {
     "type": "image",
     "texture": "textures/ui/joystick_knob",
     "nineslice_size": [
-      4,
-      4,
-      4,
-      6
+      "$corner_radius",
+      "$corner_radius",
+      "$corner_radius",
+      "$corner_radius"
     ],
     "keep_ratio": false,
     "size": [
       "100%",
       "100%"
     ],
+    "color": "$border_color",
+    "layer": 0
+  },
+  "mod_button_idle": {
+    "type": "image",
+    "texture": "textures/ui/joystick_knob",
+    "nineslice_size": [
+      "$corner_radius",
+      "$corner_radius",
+      "$corner_radius",
+      "$corner_radius"
+    ],
+    "keep_ratio": false,
+    "offset": [
+      "$border_offset",
+      "$border_offset"
+    ],
+    "size": [
+      "$border_inset",
+      "$border_inset"
+    ],
     "color": "$released_color",
+    "layer": 1,
     "controls": [
       {
         "label@cinnabar_touch.mod_button_label": {
@@ -973,15 +998,17 @@
     "type": "image",
     "texture": "textures/ui/jump_pressed",
     "nineslice_size": [
-      7,
-      6,
-      7,
-      6
+      "$corner_radius",
+      "$corner_radius",
+      "$corner_radius",
+      "$corner_radius"
     ],
     "keep_ratio": false,
+    "anchor_from": "center",
+    "anchor_to": "center",
     "size": [
-      "100%",
-      "100%"
+      "$pressed_size",
+      "$pressed_size"
     ],
     "color": "$pressed_color",
     "layer": 1,
