@@ -4,7 +4,7 @@ use std::{collections::HashMap, num::NonZeroU64};
 use bevy::prelude::{Res, ResMut, Resource};
 use semantic_input::{
     ActionSnapshot, BindingError, ControlSettings, DeviceFrame, InputContext, KeyboardMouseFrame,
-    ReleaseReason, RouterError, SemanticInputRouter, TouchContact,
+    PhysicalControl, ReleaseReason, RouterError, SemanticInputRouter, TouchContact,
 };
 
 pub(crate) mod physical;
