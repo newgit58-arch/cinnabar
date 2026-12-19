@@ -1885,6 +1885,4 @@ mod tests {
             serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
         assert_eq!(decoded.joystick_style(), style);
     }
-
-
 }
