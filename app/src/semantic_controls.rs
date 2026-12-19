@@ -412,6 +412,10 @@ impl SemanticTouchTargets {
 
         frame.keys.sort_unstable();
         frame.keys.dedup();
+        frame.modifiers.shift |= frame.keys.contains(&0xe1) || frame.keys.contains(&0xe5);
+        frame.modifiers.control |= frame.keys.contains(&0xe0) || frame.keys.contains(&0xe4);
+        frame.modifiers.alt |= frame.keys.contains(&0xe2) || frame.keys.contains(&0xe6);
+        frame.modifiers.super_key |= frame.keys.contains(&0xe3) || frame.keys.contains(&0xe7);
         frame.mouse_buttons.sort_unstable();
         frame.mouse_buttons.dedup();
         frame.key_edges.pressed.sort_unstable();
