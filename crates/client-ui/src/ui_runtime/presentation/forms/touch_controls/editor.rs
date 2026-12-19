@@ -972,7 +972,7 @@ impl UiPresentationRuntime {
         else {
             return;
         };
-        if !id.starts_with("custom_") {
+        if id.starts_with("textbox_") || matches!(id.as_str(), "look" | "joystick" | "dpad") {
             return;
         }
         let mut style = state.saved.button_style(&id);
