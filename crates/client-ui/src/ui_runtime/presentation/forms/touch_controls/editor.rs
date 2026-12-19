@@ -168,10 +168,12 @@ impl UiPresentationRuntime {
                     let saved = view.settings_options.touch_layout();
                     Some(Card {
                         editor_label: button.map_or_else(
-                            || custom_button.map_or_else(
-                                || builtin_label(name).into(),
-                                |button| button.label.to_owned(),
-                            ),
+                            || {
+                                custom_button.map_or_else(
+                                    || builtin_label(name).into(),
+                                    |button| button.label.to_owned(),
+                                )
+                            },
                             |button| button.label.clone(),
                         ),
                         position: saved.position(&key),
@@ -329,7 +331,9 @@ impl UiPresentationRuntime {
             let mut layout = self.screens.touch.saved.clone();
             layout.retain(|name| {
                 (ui::mod_touch::is_placement_name(name)
-                    || launcher::menu::settings_options::touch_layout::is_custom_placement_name(name))
+                    || launcher::menu::settings_options::touch_layout::is_custom_placement_name(
+                        name,
+                    ))
                     && !result
                         .placements
                         .iter()
