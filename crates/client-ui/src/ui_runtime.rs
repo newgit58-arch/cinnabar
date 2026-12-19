@@ -168,7 +168,7 @@ pub struct UiRuntime {
 
 impl UiRuntime {
     pub fn new(session_id: u64) -> Self {
-        let control_settings = Arc::default();
+        let control_settings = Arc::<launcher::menu::settings_options::SettingsOptions>::default();
         let custom_touch_buttons = control_settings.custom_touch_buttons();
         Self {
             session: session::SessionUi::new(session_id),
