@@ -426,6 +426,16 @@ impl UiPresentationRuntime {
                     let state = &mut self.screens.touch;
                     let renamed = state.layer_rename_mode
                         && state.saved.rename_active_layer(&state.layer_rename_draft);
+                    let profile_renamed = state.profile_rename_mode
+                        && state
+                            .saved
+                            .active_profile()
+                            .map(str::to_owned)
+                            .is_some_and(|current| {
+                                state
+                                    .saved
+                                    .rename_profile(&current, &state.profile_rename_draft)
+                            });
                     let label_changed = if state.button_label_edit_mode {
                         state
                             .editor
@@ -455,13 +465,14 @@ impl UiPresentationRuntime {
                         false
                     };
                     state.layer_rename_mode = false;
+                    state.profile_rename_mode = false;
                     state.button_label_edit_mode = false;
                     state.event_value_edit_mode = false;
                     state.text_edit_mode = false;
                     if let Some(editor) = &mut state.editor {
                         editor.set_text_keyboard(false);
                     }
-                    if renamed || label_changed || event_value_changed {
+                    if renamed || profile_renamed || label_changed || event_value_changed {
                         Self::invalidate_touch_layout_editor(state);
                         self.update_selected_touch_event_label();
                     }
@@ -506,6 +517,10 @@ impl UiPresentationRuntime {
                 }
                 Some("hud.layout_delete") => {
                     self.delete_touch_layout_profile();
+                    return;
+                }
+                Some("hud.layout_rename") => {
+                    self.begin_selected_touch_profile_rename();
                     return;
                 }
                 Some("hud.layer_add") => {
@@ -797,6 +812,20 @@ impl UiPresentationRuntime {
         }
     }
 
+    fn begin_selected_touch_profile_rename(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(active) = state.saved.active_profile().map(str::to_owned) else {
+            return;
+        };
+        state.profile_rename_draft = active;
+        state.profile_rename_mode = true;
+        state.text_edit_mode = true;
+        if let Some(editor) = &mut state.editor {
+            editor.set_text_keyboard(true);
+            editor.set_text_keyboard_row(0);
+        }
+    }
+
     fn begin_selected_touch_event_value_edit(&mut self) {
         let state = &mut self.screens.touch;
         let Some(id) = state
@@ -968,7 +997,21 @@ impl UiPresentationRuntime {
     }
 
     fn append_touch_keyboard_text(&mut self, text: &str) {
-        if self.screens.touch.layer_rename_mode {
+        if self.screens.touch.profile_rename_mode {
+            if text.is_empty() {
+                return;
+            }
+            let state = &mut self.screens.touch;
+            let remaining = 32_usize.saturating_sub(state.profile_rename_draft.chars().count());
+            let accepted: String = text
+                .chars()
+                .filter(|character| {
+                    character.is_ascii_alphanumeric() || matches!(character, ' ' | '_' | '-')
+                })
+                .take(remaining)
+                .collect();
+            state.profile_rename_draft.push_str(&accepted);
+        } else if self.screens.touch.layer_rename_mode {
             if text.is_empty() {
                 return;
             }
@@ -998,7 +1041,9 @@ impl UiPresentationRuntime {
     }
 
     fn backspace_touch_keyboard_text(&mut self) {
-        if self.screens.touch.layer_rename_mode {
+        if self.screens.touch.profile_rename_mode {
+            self.screens.touch.profile_rename_draft.pop();
+        } else if self.screens.touch.layer_rename_mode {
             self.screens.touch.layer_rename_draft.pop();
         } else if self.screens.touch.event_value_edit_mode {
             self.screens.touch.event_value_draft.pop();
@@ -1372,6 +1417,7 @@ impl UiPresentationRuntime {
     pub fn touch_editor_key(&mut self, key: &str, modifiers: ui::mod_panel::FieldModifiers) {
         let state = &self.screens.touch;
         let text_target_active = state.layer_rename_mode
+            || state.profile_rename_mode
             || state.button_label_edit_mode
             || state.event_value_edit_mode
             || state
@@ -1391,6 +1437,7 @@ impl UiPresentationRuntime {
                 let state = &mut self.screens.touch;
                 state.text_edit_mode = false;
                 state.layer_rename_mode = false;
+                state.profile_rename_mode = false;
                 state.button_label_edit_mode = false;
                 state.event_value_edit_mode = false;
                 if let Some(editor) = &mut state.editor {
@@ -1414,6 +1461,7 @@ impl UiPresentationRuntime {
         let mut changed = state.editor.take().is_some() | state.editor_viewport.take().is_some();
         changed |= std::mem::replace(&mut state.text_edit_mode, false);
         changed |= std::mem::replace(&mut state.layer_rename_mode, false);
+        changed |= std::mem::replace(&mut state.profile_rename_mode, false);
         changed |= std::mem::replace(&mut state.button_label_edit_mode, false);
         changed |= std::mem::replace(&mut state.event_value_edit_mode, false);
         changed |= state.preview_operation.take().is_some();
@@ -1421,6 +1469,7 @@ impl UiPresentationRuntime {
         state.operation = state.actual_operation;
         state.game_state = state.actual_game_state;
         state.layer_rename_draft.clear();
+        state.profile_rename_draft.clear();
         state.button_label_draft.clear();
         state.event_value_draft.clear();
         state.selected_event_kind = 0;
