@@ -905,6 +905,26 @@ fn layout_catalog(
             "size":["100%",14], "color":[1,1,1], "visible":false,
             "bindings":[{"binding_name":"#touch_editor_open","binding_name_override":"#visible"}]}}));
     }
+    controls.push(serde_json::json!({
+        "editor_preview": {
+            "type": "label",
+            "text": "#touch_preview_label",
+            "localize": false,
+            "font_scale_factor": 0.65,
+            "shadow": true,
+            "text_alignment": "center",
+            "anchor_from": "top_middle",
+            "anchor_to": "top_middle",
+            "offset": [0, 58],
+            "size": ["100%", 14],
+            "color": [1, 1, 1],
+            "visible": false,
+            "bindings": [
+                {"binding_name":"#touch_preview_label","binding_name_override":"#text"},
+                {"binding_name":"#touch_editor_open","binding_name_override":"#visible"}
+            ]
+        }
+    }));
     let bytes = serde_json::to_vec(&layout).expect("touch layout serializes");
     Catalog::from_files([
         ("ui/_global_variables.json", &b"{}"[..]),
