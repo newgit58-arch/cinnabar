@@ -178,6 +178,44 @@ impl Default for TouchTextBox {
     }
 }
 
+/// Shape of the joystick's background or draggable knob.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TouchJoystickShape {
+    #[default]
+    Round,
+    Square,
+}
+
+/// Independent appearance settings for the movement joystick.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TouchJoystickStyle {
+    pub background_color: [u8; 4],
+    pub knob_color: [u8; 4],
+    pub alpha: u8,
+    pub knob_size: u8,
+    pub background_shape: TouchJoystickShape,
+    pub knob_shape: TouchJoystickShape,
+}
+
+impl Default for TouchJoystickStyle {
+    fn default() -> Self {
+        Self {
+            background_color: [255; 4],
+            knob_color: [255; 4],
+            alpha: 100,
+            knob_size: 50,
+            background_shape: TouchJoystickShape::Round,
+            knob_shape: TouchJoystickShape::Round,
+        }
+    }
+}
+
+fn valid_joystick_style(style: TouchJoystickStyle) -> bool {
+    style.alpha <= 100 && (20..=100).contains(&style.knob_size)
+}
+
 /// Appearance settings for one authored button, with independent released and pressed states.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -395,6 +433,8 @@ struct TouchLayoutProfile {
     #[serde(default)]
     joystick_sensitivity: Option<u8>,
     #[serde(default)]
+    joystick_style: Option<TouchJoystickStyle>,
+    #[serde(default)]
     button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
     #[serde(default)]
     button_styles: BTreeMap<String, TouchButtonStyle>,
@@ -426,6 +466,8 @@ pub struct TouchLayout {
     joystick_deadzone: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     joystick_sensitivity: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    joystick_style: Option<TouchJoystickStyle>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -563,6 +605,7 @@ impl TouchLayout {
                 active_layer: self.active_layer.clone(),
                 joystick_deadzone: self.joystick_deadzone,
                 joystick_sensitivity: self.joystick_sensitivity,
+                joystick_style: self.joystick_style,
                 button_events: self.button_events.clone(),
                 button_styles: self.button_styles.clone(),
                 button_labels: self.button_labels.clone(),
@@ -589,6 +632,7 @@ impl TouchLayout {
         self.assignments = target.assignments;
         self.joystick_deadzone = target.joystick_deadzone;
         self.joystick_sensitivity = target.joystick_sensitivity;
+        self.joystick_style = target.joystick_style;
         self.button_events = target.button_events;
         self.button_styles = target.button_styles;
         self.button_labels = target.button_labels;
@@ -974,6 +1018,21 @@ impl TouchLayout {
         self.sync_active_profile();
     }
 
+    /// Current independent joystick appearance, defaulting to the native style.
+    pub fn joystick_style(&self) -> TouchJoystickStyle {
+        self.joystick_style.unwrap_or_default()
+    }
+
+    /// Stores a validated independent joystick appearance.
+    pub fn set_joystick_style(&mut self, style: TouchJoystickStyle) -> bool {
+        if !valid_joystick_style(style) || self.joystick_style() == style {
+            return false;
+        }
+        self.joystick_style = Some(style);
+        self.sync_active_profile();
+        true
+    }
+
     /// Changes joystick output sensitivity in five-point steps, bounded to 25–200 percent.
     pub fn adjust_joystick_sensitivity(&mut self, delta: i8) {
         let current = i16::from(self.joystick_sensitivity.unwrap_or(100));
@@ -985,6 +1044,7 @@ impl TouchLayout {
     pub fn reset_joystick_settings(&mut self) {
         self.joystick_deadzone = None;
         self.joystick_sensitivity = None;
+        self.joystick_style = None;
         self.sync_active_profile();
     }
 
@@ -1002,6 +1062,7 @@ impl TouchLayout {
                     active_layer: self.active_layer.clone(),
                     joystick_deadzone: self.joystick_deadzone,
                     joystick_sensitivity: self.joystick_sensitivity,
+                    joystick_style: self.joystick_style,
                     button_events: self.button_events.clone(),
                     button_styles: self.button_styles.clone(),
                     button_labels: self.button_labels.clone(),
@@ -1081,6 +1142,7 @@ impl TouchLayout {
                 && profile
                     .joystick_sensitivity
                     .is_none_or(|value| (25..=200).contains(&value))
+                && profile.joystick_style.is_none_or(valid_joystick_style)
                 && profile.button_styles.iter().all(|(control, style)| {
                     !control.is_empty() && control.len() <= 96 && valid_button_style(*style)
                 })
@@ -1142,6 +1204,7 @@ impl TouchLayout {
         self.joystick_sensitivity = self
             .joystick_sensitivity
             .filter(|value| (25..=200).contains(value));
+        self.joystick_style = self.joystick_style.filter(|style| valid_joystick_style(*style));
         self.button_events.retain(|control, events| {
             !control.is_empty() && control.len() <= 96 && events.len() <= MAX_TOUCH_BUTTON_EVENTS
         });
@@ -1796,4 +1859,32 @@ mod tests {
             TouchLayerVisibility::InMenu
         );
     }
+    #[test]
+    fn joystick_appearance_is_independent_and_profile_specific() {
+        let mut layout = TouchLayout::default();
+        let mut style = TouchJoystickStyle::default();
+        style.background_color = [20, 30, 40, 255];
+        style.knob_color = [120, 210, 255, 255];
+        style.alpha = 75;
+        style.knob_size = 65;
+        style.background_shape = TouchJoystickShape::Square;
+        assert!(layout.set_joystick_style(style));
+        assert!(layout.create_profile("Styled"));
+        assert!(layout.create_profile("Default"));
+        assert!(layout.switch_profile("Default"));
+        let mut alternate = style;
+        alternate.knob_size = 40;
+        assert!(layout.set_joystick_style(alternate));
+        assert!(layout.switch_profile("Styled"));
+        assert_eq!(layout.joystick_style(), style);
+        assert!(!layout.set_joystick_style(TouchJoystickStyle {
+            alpha: 101,
+            ..style
+        }));
+        let decoded =
+            serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
+        assert_eq!(decoded.joystick_style(), style);
+    }
+
+
 }
