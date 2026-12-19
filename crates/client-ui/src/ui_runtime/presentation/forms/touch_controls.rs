@@ -319,7 +319,7 @@ impl UiPresentationRuntime {
             set_dpad_bindings(&mut data, &state.contacts);
         }
         data.set_global("#touch_editor_open", Scalar::Bool(state.editor.is_some()));
-        for (layer, visible) in state.saved.layers() {
+        for layer in state.saved.layers().keys() {
             data.set_global(
                 touch_layer_binding(layer),
                 Scalar::Bool(
