@@ -58,6 +58,8 @@ pub(in super::super) struct TouchControls {
     enabled: bool,
     opacity: TouchOpacityPercent,
     mode: TouchControlMode,
+    operation: launcher::menu::settings_options::touch_layout::TouchLayerOperation,
+    game_state: launcher::menu::settings_options::touch_layout::TouchGameState,
     utilities_open: bool,
     debug_toggle_pending: bool,
     editor: Option<mod_ui::HudEditor>,
@@ -205,6 +207,21 @@ impl UiPresentationRuntime {
         true
     }
 
+    /// Updates the operation and scene used by Zalith-compatible layer visibility conditions.
+    pub fn set_touch_layer_state(
+        &mut self,
+        operation: launcher::menu::settings_options::touch_layout::TouchLayerOperation,
+        game_state: launcher::menu::settings_options::touch_layout::TouchGameState,
+    ) -> bool {
+        let state = &mut self.screens.touch;
+        if state.operation == operation && state.game_state == game_state {
+            return false;
+        }
+        state.operation = operation;
+        state.game_state = game_state;
+        true
+    }
+
     /// Whether the touch mode replaces the crosshair with interacting where the finger is.
     pub(in super::super) fn touch_hides_crosshair(&self) -> bool {
         let state = &self.screens.touch;
@@ -327,7 +344,13 @@ impl UiPresentationRuntime {
             data.set_global(
                 touch_layer_binding(layer),
                 Scalar::Bool(
-                    state.editor.is_some() || state.saved.layer_visible_in_mode(layer, state.mode),
+                    state.editor.is_some()
+                        || (state.saved.layer_visible_in_mode(layer, state.mode)
+                            && state.saved.layer_visible_in_state(
+                                layer,
+                                state.operation,
+                                state.game_state,
+                            )),
                 ),
             );
         }
