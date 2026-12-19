@@ -349,7 +349,7 @@ impl UiPresentationRuntime {
                         .saved
                         .text_boxes()
                         .keys()
-                        .map(|id| format!("textbox_{id}")),
+                        .map(|id| format!("textbox.{id}")),
                 )
             {
                 base_data.set_global(editor::scale_binding(&name), Scalar::Num(1.));

@@ -139,7 +139,7 @@ pub(super) fn place_controls(
             view.drags
                 .insert(hit.key.clone(), [at[0] - hit.rect.x, at[1] - hit.rect.y]);
         }
-        scales.push((layout_name.to_owned(), scale));
+        scales.push((name, scale));
     }
     scales
 }
