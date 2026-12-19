@@ -322,6 +322,14 @@ pub enum TouchGameState {
 }
 
 impl TouchLayerVisibility {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Always => "Always",
+            Self::InGame => "In-Game",
+            Self::InMenu => "In-Menu",
+        }
+    }
+
     const fn matches(self, state: TouchGameState) -> bool {
         matches!(self, Self::Always)
             || matches!(
