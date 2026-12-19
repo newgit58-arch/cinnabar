@@ -1931,6 +1931,22 @@ mod tests {
         assert!(!layout.rename_active_layer(" "));
     }
     #[test]
+    fn legacy_button_styles_default_new_geometry_fields() {
+        let style: TouchButtonStyle = serde_json::from_value(serde_json::json!({
+            "released_color": [255, 255, 255, 255],
+            "pressed_color": [220, 220, 220, 255],
+            "text_color": [255, 255, 255, 255],
+            "pressed_text_color": [230, 230, 230, 255],
+            "font_size": 14
+        }))
+        .unwrap();
+        assert_eq!(style.border_color, [0; 4]);
+        assert_eq!(style.border_width, 0);
+        assert_eq!(style.corner_radius, 8);
+        assert_eq!(style.pressed_scale, 100);
+    }
+
+    #[test]
     fn custom_button_styles_are_bounded_and_profile_specific() {
         let mut layout = TouchLayout::default();
         let style = TouchButtonStyle {
