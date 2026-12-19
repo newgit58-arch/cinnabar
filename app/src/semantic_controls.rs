@@ -852,4 +852,21 @@ mod tests {
             Some(ReleaseReason::WindowFocusLost)
         );
     }
+    #[test]
+    fn configured_key_event_pulses_enter_the_physical_input_edge_lane() {
+        let mut targets = SemanticTouchTargets::default();
+        targets.queue_key_pulse(PhysicalControl::KeyboardUsage(0x1a));
+        targets.queue_key_pulse(PhysicalControl::MouseButton(1));
+        let mut keyboard = None;
+        targets.apply_custom_button_inputs(&[], &[], &[], &mut keyboard);
+        let keyboard = keyboard.expect("queued click events create a keyboard/mouse frame");
+        assert!(keyboard.keys.is_empty());
+        assert!(keyboard.mouse_buttons.is_empty());
+        assert_eq!(keyboard.key_edges.pressed, [0x1a]);
+        assert_eq!(keyboard.key_edges.released, [0x1a]);
+        assert_eq!(keyboard.mouse_edges.pressed, [1]);
+        assert_eq!(keyboard.mouse_edges.released, [1]);
+    }
+
+
 }
