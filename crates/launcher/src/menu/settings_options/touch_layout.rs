@@ -513,6 +513,11 @@ impl TouchLayout {
                 TouchLayoutProfile {
                     placements: self.placements.clone(),
                     text_boxes: self.text_boxes.clone(),
+                    layers: self.layers.clone(),
+                    assignments: self.assignments.clone(),
+                    active_layer: self.active_layer.clone(),
+                    joystick_deadzone: self.joystick_deadzone,
+                    joystick_sensitivity: self.joystick_sensitivity,
                 },
             );
         }
