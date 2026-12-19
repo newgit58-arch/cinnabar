@@ -85,6 +85,26 @@ const TEXT_KEYBOARD_ROWS: [&[(&str, &str)]; 4] = [
         ("text_backspace", "Back"),
         ("text_done", "Done"),
     ],
+    &[
+        ("text_key_period", "."),
+        ("text_key_comma", ","),
+        ("text_key_exclamation", "!"),
+        ("text_key_question", "?"),
+        ("text_key_hyphen", "-"),
+        ("text_key_underscore", "_"),
+        ("text_key_plus", "+"),
+        ("text_key_equals", "="),
+        ("text_key_colon", ":"),
+        ("text_key_semicolon", ";"),
+        ("text_key_leftparen", "("),
+        ("text_key_rightparen", ")"),
+        ("text_key_leftbracket", "["),
+        ("text_key_rightbracket", "]"),
+        ("text_row_next", "Next"),
+        ("text_space", "Space"),
+        ("text_backspace", "Back"),
+        ("text_done", "Done"),
+    ],
 ];
 
 /// Builds stable card previews and a bounded grid with editor controls.
@@ -284,7 +304,7 @@ pub(super) fn catalog(
         controls.push(named(&format!("surface@{}", surface.screen), json!({})));
     } else {
         let actions: &[(&str, &str)] = if hud.text_keyboard {
-            TEXT_KEYBOARD_ROWS[usize::from(hud.text_keyboard_row.min(3))]
+            TEXT_KEYBOARD_ROWS[usize::from(hud.text_keyboard_row.min(4))]
         } else if hud.allow_text_box_tools && hud.autosave {
             &[
                 ("close", "Done"),
