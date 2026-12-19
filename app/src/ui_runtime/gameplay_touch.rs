@@ -1172,3 +1172,30 @@ mod touch_scroll_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod touch_event_key_tests {
+    use super::parse_touch_event_key;
+    use semantic_input::PhysicalControl;
+
+    #[test]
+    fn parses_zalith_glfw_hid_and_mouse_key_names() {
+        assert_eq!(
+            parse_touch_event_key("key.keyboard.w"),
+            Some(PhysicalControl::KeyboardUsage(0x1a))
+        );
+        assert_eq!(
+            parse_touch_event_key("GLFW_KEY_SPACE"),
+            Some(PhysicalControl::KeyboardUsage(0x2c))
+        );
+        assert_eq!(
+            parse_touch_event_key("ArrowUp"),
+            Some(PhysicalControl::KeyboardUsage(0x52))
+        );
+        assert_eq!(
+            parse_touch_event_key("mouse.left"),
+            Some(PhysicalControl::MouseButton(1))
+        );
+        assert_eq!(parse_touch_event_key("not-a-key"), None);
+    }
+}
