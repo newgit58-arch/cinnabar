@@ -342,6 +342,18 @@ impl UiPresentationRuntime {
                     self.adjust_selected_touch_text_box(TextBoxAdjustment::Background);
                     return;
                 }
+                Some("hud.layout_add") => {
+                    self.create_touch_layout_profile();
+                    return;
+                }
+                Some("hud.layout_next") => {
+                    self.next_touch_layout_profile();
+                    return;
+                }
+                Some("hud.layout_delete") => {
+                    self.delete_touch_layout_profile();
+                    return;
+                }
                 _ => {}
             }
         }
@@ -349,6 +361,51 @@ impl UiPresentationRuntime {
             editor.host_pointer(at, pressed, held);
         }
         self.sync_touch_text_boxes_with_editor();
+    }
+
+    /// Creates a named layout snapshot while preserving edits to the previous active profile.
+    fn create_touch_layout_profile(&mut self) {
+        let state = &mut self.screens.touch;
+        let mut serial = 1;
+        let name = loop {
+            let candidate = format!("Layout {serial}");
+            if !state.saved.profile_names().contains(&candidate) { break candidate; }
+            serial += 1;
+        };
+        if state.saved.create_profile(&name) {
+            Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    /// Cycles through saved layouts in stable order.
+    fn next_touch_layout_profile(&mut self) {
+        let state = &mut self.screens.touch;
+        let names = state.saved.profile_names();
+        if names.is_empty() {
+            self.create_touch_layout_profile();
+            return;
+        }
+        let next = state.saved.active_profile()
+            .and_then(|active| names.iter().position(|name| name == active))
+            .map_or(0, |index| (index + 1) % names.len());
+        if state.saved.switch_profile(&names[next]) {
+            Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    /// Removes the active profile and retains its current arrangement as the default layout.
+    fn delete_touch_layout_profile(&mut self) {
+        let state = &mut self.screens.touch;
+        if state.saved.delete_active_profile() {
+            Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    fn invalidate_touch_layout_editor(state: &mut TouchControls) {
+        state.catalog = None;
+        state.base = None;
+        state.base_viewport = None;
+        state.editor_viewport = None;
     }
 
     /// Adds a default text widget to the live draft; it is committed only when Save is pressed.

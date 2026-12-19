@@ -105,6 +105,19 @@ pub fn text_box_placement_name(id: &str) -> String {
     format!("textbox_{id}")
 }
 
+/// Validates a saved layout profile name.
+fn valid_profile_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 32
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '_' | '-'))
+}
+
+/// Validates a persisted text widget.
+fn valid_text_box(id: &str, widget: &TouchTextBox) -> bool {
+    valid_text_box_id(id) && !widget.label.trim().is_empty() && widget.label.len() <= 96
+        && (8..=512).contains(&widget.width) && (8..=256).contains(&widget.height)
+        && (6..=48).contains(&widget.font_size)
+}
+
 /// Validates a stable text-box identity.
 pub fn valid_text_box_id(id: &str) -> bool {
     !id.is_empty()
@@ -158,11 +171,24 @@ impl Default for TouchTextBox {
 
 /// Explicit placements and authored text widgets. Flattening preserves the old placement JSON.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TouchLayoutProfile {
+    #[serde(default)]
+    placements: BTreeMap<String, Placement>,
+    #[serde(default)]
+    text_boxes: BTreeMap<String, TouchTextBox>,
+}
+
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TouchLayout {
     #[serde(flatten)]
     placements: BTreeMap<String, Placement>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     text_boxes: BTreeMap<String, TouchTextBox>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    profiles: BTreeMap<String, TouchLayoutProfile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    active_profile: Option<String>,
 }
 
 /// One control's fixed-point position and, when resized, its fixed-point scale.
@@ -236,28 +262,106 @@ impl TouchLayout {
     pub fn set_scaled(&mut self, name: &str, position: [f32; 2], scale: f32) {
         let scale = (scale * SCALE_UNITS).round();
         let scale = (scale != SCALE_UNITS).then_some(scale as u16);
-        if position
-            .into_iter()
-            .all(|v| v.is_finite() && (0.0..=1.0).contains(&v))
+        if position.into_iter().all(|v| v.is_finite() && (0.0..=1.0).contains(&v))
             && scale.is_none_or(valid_scale)
         {
-            self.placements.insert(
-                name.to_owned(),
-                Placement {
-                    position: position.map(|v| (v * UNITS).round() as u16),
-                    scale,
-                },
-            );
+            self.placements.insert(name.to_owned(), Placement {
+                position: position.map(|v| (v * UNITS).round() as u16),
+                scale,
+            });
+            self.sync_active_profile();
         }
     }
     /// Keeps only the placements whose names satisfy `keep`.
     pub fn retain(&mut self, mut keep: impl FnMut(&str) -> bool) {
         self.placements.retain(|name, _| keep(name));
+        self.sync_active_profile();
     }
 
     /// Read-only authored text widgets, keyed by stable IDs.
     pub fn text_boxes(&self) -> &BTreeMap<String, TouchTextBox> {
         &self.text_boxes
+    }
+
+    /// Names of saved layouts in stable alphabetical order.
+    pub fn profile_names(&self) -> Vec<String> {
+        self.profiles.keys().cloned().collect()
+    }
+
+    /// Name of the currently active named layout, if any.
+    pub fn active_profile(&self) -> Option<&str> {
+        self.active_profile.as_deref()
+    }
+
+    /// Creates a snapshot of the current layout and makes it active.
+    pub fn create_profile(&mut self, name: &str) -> bool {
+        let name = name.trim();
+        if !valid_profile_name(name)
+            || self.profiles.contains_key(name)
+            || self.profiles.len() >= 12
+        {
+            return false;
+        }
+        self.sync_active_profile();
+        self.profiles.insert(name.to_owned(), TouchLayoutProfile {
+            placements: self.placements.clone(),
+            text_boxes: self.text_boxes.clone(),
+        });
+        self.active_profile = Some(name.to_owned());
+        true
+    }
+
+    /// Saves current edits and activates a different named layout.
+    pub fn switch_profile(&mut self, name: &str) -> bool {
+        if self.active_profile() == Some(name) {
+            return false;
+        }
+        self.sync_active_profile();
+        let Some(target) = self.profiles.get(name).cloned() else {
+            return false;
+        };
+        self.placements = target.placements;
+        self.text_boxes = target.text_boxes;
+        self.active_profile = Some(name.to_owned());
+        true
+    }
+
+    /// Removes the active profile but leaves its layout as the unnamed default.
+    pub fn delete_active_profile(&mut self) -> bool {
+        let Some(active) = self.active_profile.take() else {
+            return false;
+        };
+        self.profiles.remove(&active).is_some()
+    }
+
+    /// Renames the active profile without changing its contents.
+    pub fn rename_active_profile(&mut self, name: &str) -> bool {
+        let name = name.trim();
+        let Some(active) = self.active_profile.clone() else {
+            return false;
+        };
+        if !valid_profile_name(name) || (name != active && self.profiles.contains_key(name)) {
+            return false;
+        }
+        if name == active {
+            return false;
+        }
+        self.sync_active_profile();
+        let Some(profile) = self.profiles.remove(&active) else {
+            return false;
+        };
+        self.profiles.insert(name.to_owned(), profile);
+        self.active_profile = Some(name.to_owned());
+        true
+    }
+
+    fn sync_active_profile(&mut self) {
+        if let Some(active) = self.active_profile.clone() {
+            self.profiles.insert(active, TouchLayoutProfile {
+                placements: self.placements.clone(),
+                text_boxes: self.text_boxes.clone(),
+            });
+        }
     }
 
     /// Adds or replaces a text widget after validating its ID and bounded style.
@@ -276,6 +380,7 @@ impl TouchLayout {
             return false;
         }
         self.text_boxes.insert(id.to_owned(), widget);
+        self.sync_active_profile();
         true
     }
 
@@ -283,6 +388,7 @@ impl TouchLayout {
     pub fn remove_text_box(&mut self, id: &str) -> bool {
         let removed = self.text_boxes.remove(id).is_some();
         self.placements.remove(&text_box_placement_name(id));
+        if removed { self.sync_active_profile(); }
         removed
     }
     /// Removes obsolete control identities and malformed fixed-point coordinates, and resets
@@ -298,14 +404,12 @@ impl TouchLayout {
             serde_json::from_slice(assets::TOUCH_LAYOUT).expect("built-in touch layout parses");
         let mut names = std::collections::BTreeSet::new();
         control_names(&document, &mut names);
-        self.text_boxes.retain(|id, widget| {
-            valid_text_box_id(id)
-                && !widget.label.trim().is_empty()
-                && widget.label.len() <= 96
-                && (8..=512).contains(&widget.width)
-                && (8..=256).contains(&widget.height)
-                && (6..=48).contains(&widget.font_size)
-        });
+        self.text_boxes.retain(|id, widget| valid_text_box(id, widget));
+        self.profiles.retain(|name, profile| valid_profile_name(name)
+            && profile.text_boxes.iter().all(|(id, widget)| valid_text_box(id, widget)));
+        if self.active_profile.as_ref().is_some_and(|name| !self.profiles.contains_key(name)) {
+            self.active_profile = None;
+        }
         let text_box_ids: std::collections::BTreeSet<_> =
             self.text_boxes.keys().map(String::as_str).collect();
         let mut mods = 0;
@@ -484,6 +588,39 @@ mod tests {
         layout.set("textbox_status", [0.5, 0.5]);
         assert!(layout.remove_text_box("status"));
         assert_eq!(layout.position("textbox_status"), None);
+    }
+
+    #[test]
+    fn named_layout_profiles_preserve_edits_across_switch_rename_delete_and_reload() {
+        let mut layout = TouchLayout::default();
+        layout.set("jump", [0.2, 0.3]);
+        assert!(layout.create_profile("Combat"));
+        layout.set("jump", [0.8, 0.7]);
+        assert!(layout.create_profile("Builder"));
+        assert!(layout.switch_profile("Combat"));
+        assert_eq!(layout.position("jump"), Some([0.8, 0.7]));
+        layout.set("jump", [0.4, 0.5]);
+        assert!(layout.switch_profile("Builder"));
+        assert_eq!(layout.position("jump"), Some([0.8, 0.7]));
+        assert!(layout.switch_profile("Combat"));
+        assert_eq!(layout.position("jump"), Some([0.4, 0.5]));
+        assert!(layout.rename_active_profile("PvP"));
+        let decoded = serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
+        assert_eq!(decoded.active_profile(), Some("PvP"));
+        assert_eq!(decoded.profile_names(), vec!["Builder", "PvP"]);
+        assert!(layout.delete_active_profile());
+        assert_eq!(layout.active_profile(), None);
+        assert_eq!(layout.profile_names(), vec!["Builder"]);
+    }
+
+    #[test]
+    fn named_layout_profiles_reject_invalid_duplicate_and_excessive_names() {
+        let mut layout = TouchLayout::default();
+        assert!(!layout.create_profile("../bad"));
+        assert!(!layout.create_profile(""));
+        assert!(layout.create_profile("Default"));
+        assert!(!layout.create_profile("Default"));
+        assert!(!layout.rename_active_profile("../bad"));
     }
 
     #[test]
