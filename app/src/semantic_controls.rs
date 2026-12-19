@@ -281,6 +281,7 @@ pub struct SemanticTouchTargets(
     Vec<TouchContact>,
     Vec<u16>,
     Vec<PhysicalControl>,
+    Vec<PhysicalControl>,
 );
 
 impl SemanticTouchTargets {
@@ -316,6 +317,16 @@ impl SemanticTouchTargets {
         std::mem::take(&mut self.1)
     }
 
+    /// Queues a one-frame keyboard or mouse pulse from a configured touch click event.
+    pub(crate) fn queue_key_pulse(&mut self, control: PhysicalControl) {
+        if matches!(
+            control,
+            PhysicalControl::KeyboardUsage(_) | PhysicalControl::MouseButton(_)
+        ) {
+            self.4.push(control);
+        }
+    }
+
     /// Records a control a finger pressed this frame, for UI handlers keyed on press edges.
     pub(crate) fn press(&mut self, hit_id: u16) {
         self.2.push(hit_id);
@@ -341,6 +352,7 @@ impl SemanticTouchTargets {
         keyboard: &mut Option<KeyboardMouseFrame>,
     ) {
         if self.3.is_empty()
+            && self.4.is_empty()
             && !buttons.iter().any(|button| {
                 contacts
                     .iter()
@@ -364,9 +376,26 @@ impl SemanticTouchTargets {
             }
         }
         let previous = std::mem::take(&mut self.3);
+        let pulses = std::mem::take(&mut self.4);
         let mut frame = keyboard.take().unwrap_or_default();
         let physical_keys = frame.keys.clone();
         let physical_mouse = frame.mouse_buttons.clone();
+        for control in pulses {
+            if current.contains(&control) || previous.contains(&control) {
+                continue;
+            }
+            match control {
+                PhysicalControl::KeyboardUsage(code) if !physical_keys.contains(&code) => {
+                    frame.key_edges.pressed.push(code);
+                    frame.key_edges.released.push(code);
+                }
+                PhysicalControl::MouseButton(code) if !physical_mouse.contains(&code) => {
+                    frame.mouse_edges.pressed.push(code);
+                    frame.mouse_edges.released.push(code);
+                }
+                _ => {}
+            }
+        }
 
         for control in &current {
             match *control {
@@ -507,6 +536,7 @@ impl SemanticTouchTargets {
         self.1.clear();
         self.2.clear();
         self.3.clear();
+        self.4.clear();
     }
 }
 
