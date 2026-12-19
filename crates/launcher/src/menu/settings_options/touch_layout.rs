@@ -109,7 +109,9 @@ pub fn text_box_placement_name(id: &str) -> String {
 pub fn valid_text_box_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= MAX_TEXT_BOX_ID_BYTES
-        && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
 }
 
 /// Whether a placement key belongs to an authored text box.
@@ -288,7 +290,9 @@ impl TouchLayout {
     /// bounded, whether or not their mod is loaded.
     pub(super) fn validate(&mut self) {
         if let Some(position) = self.placements.remove("emote") {
-            self.placements.entry("utilities".into()).or_insert(position);
+            self.placements
+                .entry("utilities".into())
+                .or_insert(position);
         }
         let document: serde_json::Value =
             serde_json::from_slice(assets::TOUCH_LAYOUT).expect("built-in touch layout parses");
@@ -432,29 +436,50 @@ mod tests {
     fn authored_text_boxes_round_trip_with_legacy_flat_placements() {
         let mut layout = TouchLayout::default();
         layout.set("jump", [0.25, 0.5]);
-        assert!(layout.set_text_box("status", TouchTextBox {
-            label: "CPS: 12".into(),
-            width: 112,
-            height: 30,
-            font_size: 16,
-            foreground: [240, 245, 255, 255],
-            background: [12, 18, 28, 190],
-        }));
+        assert!(layout.set_text_box(
+            "status",
+            TouchTextBox {
+                label: "CPS: 12".into(),
+                width: 112,
+                height: 30,
+                font_size: 16,
+                foreground: [240, 245, 255, 255],
+                background: [12, 18, 28, 190],
+            }
+        ));
         layout.set("textbox_status", [0.4, 0.7]);
         let mut options = SettingsOptions::default();
         options.set_touch_layout(layout);
         let decoded = SettingsOptions::decode(&serde_json::to_vec(&options).unwrap()).unwrap();
         assert_eq!(decoded.touch_layout().position("jump"), Some([0.25, 0.5]));
-        assert_eq!(decoded.touch_layout().position("textbox_status"), Some([0.4, 0.7]));
-        assert_eq!(decoded.touch_layout().text_boxes()["status"].label, "CPS: 12");
+        assert_eq!(
+            decoded.touch_layout().position("textbox_status"),
+            Some([0.4, 0.7])
+        );
+        assert_eq!(
+            decoded.touch_layout().text_boxes()["status"].label,
+            "CPS: 12"
+        );
     }
 
     #[test]
     fn authored_text_boxes_reject_invalid_definitions_and_remove_placements() {
         let mut layout = TouchLayout::default();
         assert!(!layout.set_text_box("../bad", TouchTextBox::default()));
-        assert!(!layout.set_text_box("empty", TouchTextBox { label: " ".into(), ..Default::default() }));
-        assert!(!layout.set_text_box("huge", TouchTextBox { width: u16::MAX, ..Default::default() }));
+        assert!(!layout.set_text_box(
+            "empty",
+            TouchTextBox {
+                label: " ".into(),
+                ..Default::default()
+            }
+        ));
+        assert!(!layout.set_text_box(
+            "huge",
+            TouchTextBox {
+                width: u16::MAX,
+                ..Default::default()
+            }
+        ));
         assert!(layout.set_text_box("status", TouchTextBox::default()));
         layout.set("textbox_status", [0.5, 0.5]);
         assert!(layout.remove_text_box("status"));

@@ -92,14 +92,10 @@ pub(super) fn place_controls(
     let Some(base) = &state.base else {
         return scales;
     };
-    for hit in base
-        .hits
-        .iter()
-        .filter(|hit| {
-            control_id(hit.pressed.as_deref()).is_some_and(placeable_control)
-                || text_box_id(hit.pressed.as_deref()).is_some()
-        })
-    {
+    for hit in base.hits.iter().filter(|hit| {
+        control_id(hit.pressed.as_deref()).is_some_and(placeable_control)
+            || text_box_id(hit.pressed.as_deref()).is_some()
+    }) {
         let layout_name = hit
             .pressed
             .as_deref()
