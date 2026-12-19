@@ -1240,4 +1240,32 @@ mod tests {
             "textures/ui/joystick_knob"
         );
     }
+    #[test]
+    fn builtin_button_appearance_binds_border_and_pressed_scale() {
+        use launcher::menu::settings_options::touch_layout::TouchButtonStyle;
+        let style = TouchButtonStyle {
+            border_color: [20, 30, 40, 255],
+            border_width: 3,
+            corner_radius: 10,
+            pressed_scale: 92,
+            ..TouchButtonStyle::default()
+        };
+        let styles = std::collections::BTreeMap::from([("jump".to_owned(), style)]);
+        let mut layout = serde_json::json!({
+            "screen": {
+                "controls": [{
+                    "jump@cinnabar_touch.button": {
+                        "$control": "cinnabar.touch.jump"
+                    }
+                }]
+            }
+        });
+        apply_builtin_button_styles(&mut layout, &styles);
+        let node = &layout["screen"]["controls"][0]["jump@cinnabar_touch.button"];
+        assert_eq!(node["$border_offset"], serde_json::json!(3));
+        assert_eq!(node["$corner_radius"], serde_json::json!(10));
+        assert_eq!(node["$pressed_size"], serde_json::json!("92% - 6px"));
+    }
+
+
 }
