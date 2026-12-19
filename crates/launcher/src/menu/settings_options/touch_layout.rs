@@ -671,7 +671,7 @@ impl TouchLayout {
                     .text_boxes
                     .iter()
                     .all(|(id, widget)| valid_text_box(id, widget))
-                && profile.layers.len() <= 16
+                && profile.layers.len() <= MAX_TOUCH_CONTROL_LAYERS
                 && profile.layers.keys().all(|layer| valid_profile_name(layer))
                 && profile.assignments.iter().all(|(control, layer)| {
                     !control.is_empty() && control.len() <= 96 && profile.layers.contains_key(layer)
@@ -689,9 +689,18 @@ impl TouchLayout {
                 })
         });
         self.layers.retain(|name, _| valid_profile_name(name));
-        if self.layers.len() > 16 {
+        if self.profiles.len() > MAX_TOUCH_LAYOUT_PROFILES {
+            let keep: std::collections::BTreeSet<_> = self
+                .profiles
+                .keys()
+                .take(MAX_TOUCH_LAYOUT_PROFILES)
+                .cloned()
+                .collect();
+            self.profiles.retain(|name, _| keep.contains(name));
+        }
+        if self.layers.len() > MAX_TOUCH_CONTROL_LAYERS {
             let keep: std::collections::BTreeSet<_> =
-                self.layers.keys().take(16).cloned().collect();
+                self.layers.keys().take(MAX_TOUCH_CONTROL_LAYERS).cloned().collect();
             self.layers.retain(|name, _| keep.contains(name));
         }
         self.assignments.retain(|control, layer| {
