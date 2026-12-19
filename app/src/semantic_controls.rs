@@ -3,9 +3,8 @@ use std::{collections::HashMap, num::NonZeroU64};
 
 use bevy::prelude::{Res, ResMut, Resource};
 use semantic_input::{
-    ActionSnapshot, BindingError, ControlSettings, DeviceFrame, InputContext,
-    KeyboardMouseFrame, PhysicalControl, ReleaseReason, RouterError, SemanticInputRouter,
-    TouchContact,
+    ActionSnapshot, BindingError, ControlSettings, DeviceFrame, InputContext, KeyboardMouseFrame,
+    PhysicalControl, ReleaseReason, RouterError, SemanticInputRouter, TouchContact,
 };
 
 pub(crate) mod physical;
@@ -346,10 +345,7 @@ impl SemanticTouchTargets {
             .filter_map(|contact| contact.hit_id)
             .collect::<Vec<_>>();
         let mut current = Vec::new();
-        for button in buttons
-            .iter()
-            .filter(|button| held_ids.contains(&button.hit_id))
-        {
+        for button in buttons.iter().filter(|button| held_ids.contains(&button.hit_id)) {
             if !current.contains(&button.control) {
                 current.push(button.control);
             }
@@ -527,11 +523,11 @@ mod settings_tests;
 #[cfg(test)]
 mod tests {
     use super::{SemanticInputRuntime, SemanticTouchTargets};
+    use launcher::menu::settings_options::touch_layout::CustomTouchButton;
     use semantic_input::{
         Action, ControllerFrame, DeviceFrame, InputMode, PhysicalControl, ReleaseReason,
         TouchContact, touch,
     };
-    use launcher::menu::settings_options::touch_layout::CustomTouchButton;
 
     #[test]
     fn custom_touch_button_emits_keyboard_hold_and_release_edges() {
