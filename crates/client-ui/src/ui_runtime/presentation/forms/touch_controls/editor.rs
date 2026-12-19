@@ -441,6 +441,18 @@ impl UiPresentationRuntime {
                     self.adjust_selected_touch_text_box(TextBoxAdjustment::Color);
                     return;
                 }
+                Some("hud.button_font_down") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::FontDown);
+                    return;
+                }
+                Some("hud.button_font_up") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::FontUp);
+                    return;
+                }
+                Some("hud.button_color") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::Colors);
+                    return;
+                }
                 Some(action) if action.starts_with("hud.text_key_") => {
                     let key = action.strip_prefix("hud.text_key_").unwrap_or_default();
                     self.append_touch_keyboard_text(touch_keyboard_value(key));
@@ -949,6 +961,53 @@ impl UiPresentationRuntime {
         }
     }
 
+    /// Applies a bounded appearance change to the selected player-created button.
+    fn adjust_selected_touch_button_style(&mut self, adjustment: ButtonStyleAdjustment) {
+        use launcher::menu::settings_options::touch_layout::TouchButtonStyle;
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        if !id.starts_with("custom_") {
+            return;
+        }
+        let mut style = state.saved.button_style(&id);
+        match adjustment {
+            ButtonStyleAdjustment::FontDown => {
+                style.font_size = style.font_size.saturating_sub(1).max(6);
+            }
+            ButtonStyleAdjustment::FontUp => {
+                style.font_size = style.font_size.saturating_add(1).min(32);
+            }
+            ButtonStyleAdjustment::Colors => {
+                const PALETTE: [[u8; 4]; 5] = [
+                    [255, 255, 255, 255],
+                    [120, 210, 255, 255],
+                    [255, 210, 90, 255],
+                    [130, 235, 160, 255],
+                    [255, 130, 150, 255],
+                ];
+                let index = PALETTE
+                    .iter()
+                    .position(|color| *color == style.released_color)
+                    .map_or(1, |index| (index + 1) % PALETTE.len());
+                style.released_color = PALETTE[index];
+                style.pressed_color = PALETTE[(index + 1) % PALETTE.len()];
+                style.text_color = [255; 4];
+                style.pressed_text_color = [255; 4];
+            }
+        }
+        if state.saved.set_button_style(&id, style) {
+            Self::invalidate_touch_layout_editor(state);
+        }
+        let _ = TouchButtonStyle::default();
+    }
+
     /// Applies a bounded style change to the selected authored text widget.
     fn adjust_selected_touch_text_box(&mut self, adjustment: TextBoxAdjustment) {
         let state = &mut self.screens.touch;
@@ -1193,6 +1252,13 @@ fn touch_keyboard_value(key: &str) -> &str {
         "rightbracket" => "]",
         _ => key,
     }
+}
+
+#[derive(Clone, Copy)]
+enum ButtonStyleAdjustment {
+    FontDown,
+    FontUp,
+    Colors,
 }
 
 #[derive(Clone, Copy)]
