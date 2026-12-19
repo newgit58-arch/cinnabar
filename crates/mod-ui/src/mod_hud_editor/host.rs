@@ -108,6 +108,28 @@ impl HudEditor {
         true
     }
 
+    /// Shows or hides the editor's compact text keyboard without recording a layout edit.
+    pub fn set_text_keyboard(&mut self, visible: bool) {
+        if self.draft.text_keyboard != visible {
+            self.draft.text_keyboard = visible;
+            self.draft.text_keyboard_row = 0;
+            self.catalog = None;
+            self.frame = None;
+            self.data_dirty = true;
+        }
+    }
+
+    /// Selects one of the three rows in the compact text keyboard.
+    pub fn set_text_keyboard_row(&mut self, row: u8) {
+        let row = row % 3;
+        if self.draft.text_keyboard_row != row {
+            self.draft.text_keyboard_row = row;
+            self.catalog = None;
+            self.frame = None;
+            self.data_dirty = true;
+        }
+    }
+
     /// Stable ID of the currently selected widget, if any.
     pub fn selected_card_id(&self) -> Option<&str> {
         self.selected

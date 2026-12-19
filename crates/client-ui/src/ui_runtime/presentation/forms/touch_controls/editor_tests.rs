@@ -695,15 +695,18 @@ fn authored_text_widgets_accept_keyboard_text_edits_when_edit_mode_is_enabled() 
     presentation.touch_editor_pointer(at, true, true);
     presentation.touch_editor_pointer(at, false, false);
     click_action(&mut presentation, "hud.text_mode");
-    presentation.touch_editor_key("H", Default::default());
-    presentation.touch_editor_key("i", Default::default());
+    paint(&mut presentation, &runtime, [1280, 720]);
+    click_action(&mut presentation, "hud.text_row_next");
+    paint(&mut presentation, &runtime, [1280, 720]);
+    click_action(&mut presentation, "hud.text_key_A");
+    click_action(&mut presentation, "hud.text_key_S");
     assert_eq!(
         presentation.screens.touch.saved.text_boxes()[&id].label,
-        "TextHi"
+        "TextAS"
     );
-    presentation.touch_editor_key("Backspace", Default::default());
+    click_action(&mut presentation, "hud.text_backspace");
     assert_eq!(
         presentation.screens.touch.saved.text_boxes()[&id].label,
-        "TextH"
+        "TextA"
     );
 }

@@ -83,6 +83,12 @@ pub struct Hud {
     /// Enables host-owned text-widget creation and deletion tools for the touch editor.
     #[serde(skip)]
     pub allow_text_box_tools: bool,
+    /// Shows the touch editor's compact on-screen text keyboard.
+    #[serde(skip)]
+    pub text_keyboard: bool,
+    /// Current row of the compact on-screen text keyboard.
+    #[serde(skip)]
+    pub text_keyboard_row: u8,
     /// Optional client-authored JSON-UI chrome for a host-owned layout editor.
     #[serde(default)]
     pub surface: Option<crate::mod_panel::Surface>,

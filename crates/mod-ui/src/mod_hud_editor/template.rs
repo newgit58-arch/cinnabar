@@ -24,6 +24,31 @@ fn button(action: &str, size: [f64; 2], offset: [f64; 2], controls: Vec<Value>) 
         "button_mappings":[{"from_button_id":"button.menu_select","to_button_id":action,"mapping_type":"pressed"}]})
 }
 
+const TEXT_KEYBOARD_ROWS: [&[(&str, &str)]; 3] = [
+    &[
+        ("text_key_Q", "Q"), ("text_key_W", "W"), ("text_key_E", "E"),
+        ("text_key_R", "R"), ("text_key_T", "T"), ("text_key_Y", "Y"),
+        ("text_key_U", "U"), ("text_key_I", "I"), ("text_key_O", "O"),
+        ("text_key_P", "P"), ("text_row_next", "Next"), ("text_space", "Space"),
+        ("text_backspace", "Back"), ("text_done", "Done"),
+    ],
+    &[
+        ("text_key_A", "A"), ("text_key_S", "S"), ("text_key_D", "D"),
+        ("text_key_F", "F"), ("text_key_G", "G"), ("text_key_H", "H"),
+        ("text_key_J", "J"), ("text_key_K", "K"), ("text_key_L", "L"),
+        ("text_row_next", "Next"), ("text_space", "Space"),
+        ("text_backspace", "Back"), ("text_done", "Done"),
+    ],
+    &[
+        ("text_key_Z", "Z"), ("text_key_X", "X"), ("text_key_C", "C"),
+        ("text_key_V", "V"), ("text_key_B", "B"), ("text_key_N", "N"),
+        ("text_key_M", "M"), ("text_key_1", "1"), ("text_key_2", "2"),
+        ("text_key_3", "3"), ("text_key_4", "4"), ("text_key_5", "5"),
+        ("text_row_next", "Next"), ("text_space", "Space"),
+        ("text_backspace", "Back"), ("text_done", "Done"),
+    ],
+];
+
 /// Builds stable card previews and a bounded grid with editor controls.
 pub(super) fn catalog(
     hud: &Hud,
@@ -220,7 +245,9 @@ pub(super) fn catalog(
     if let Some(surface) = &hud.surface {
         controls.push(named(&format!("surface@{}", surface.screen), json!({})));
     } else {
-        let actions: &[(&str, &str)] = if hud.allow_text_box_tools && hud.autosave {
+        let actions: &[(&str, &str)] = if hud.text_keyboard {
+            TEXT_KEYBOARD_ROWS[usize::from(hud.text_keyboard_row.min(2))]
+        } else if hud.allow_text_box_tools && hud.autosave {
             &[
                 ("close", "Done"),
                 ("text_add", "Text +"),

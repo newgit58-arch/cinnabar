@@ -343,11 +343,44 @@ impl UiPresentationRuntime {
                     return;
                 }
                 Some("hud.text_mode") => {
-                    self.screens.touch.text_edit_mode = !self.screens.touch.text_edit_mode;
+                    let state = &mut self.screens.touch;
+                    state.text_edit_mode = !state.text_edit_mode;
+                    if let Some(editor) = &mut state.editor {
+                        editor.set_text_keyboard(state.text_edit_mode);
+                    }
+                    return;
+                }
+                Some("hud.text_row_next") => {
+                    if let Some(editor) = &mut self.screens.touch.editor {
+                        let row = editor.draft().text_keyboard_row.wrapping_add(1) % 3;
+                        editor.set_text_keyboard_row(row);
+                    }
+                    return;
+                }
+                Some("hud.text_space") => {
+                    self.append_selected_touch_text_box_text(" ");
+                    return;
+                }
+                Some("hud.text_backspace") => {
+                    self.backspace_selected_touch_text_box();
+                    return;
+                }
+                Some("hud.text_done") => {
+                    let state = &mut self.screens.touch;
+                    state.text_edit_mode = false;
+                    if let Some(editor) = &mut state.editor {
+                        editor.set_text_keyboard(false);
+                    }
                     return;
                 }
                 Some("hud.text_color") => {
                     self.adjust_selected_touch_text_box(TextBoxAdjustment::Color);
+                    return;
+                }
+                Some(action) if action.starts_with("hud.text_key_") => {
+                    self.append_selected_touch_text_box_text(
+                        action.strip_prefix("hud.text_key_").unwrap_or_default(),
+                    );
                     return;
                 }
                 Some("hud.layout_add") => {
@@ -513,6 +546,52 @@ impl UiPresentationRuntime {
         };
         if state.saved.assign_to_active_layer(&id) {
             Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    fn append_selected_touch_text_box_text(&mut self, text: &str) {
+        if text.is_empty() || text.chars().any(char::is_control) {
+            return;
+        }
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .and_then(|id| id.strip_prefix("textbox_"))
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let Some(mut widget) = state.saved.text_boxes().get(&id).cloned() else {
+            return;
+        };
+        let remaining = 96_usize.saturating_sub(widget.label.chars().count());
+        widget.label.extend(text.chars().take(remaining));
+        if state.saved.set_text_box(&id, widget) {
+            Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    fn backspace_selected_touch_text_box(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .and_then(|id| id.strip_prefix("textbox_"))
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let Some(mut widget) = state.saved.text_boxes().get(&id).cloned() else {
+            return;
+        };
+        if widget.label.chars().count() > 1 {
+            widget.label.pop();
+            if state.saved.set_text_box(&id, widget) {
+                Self::invalidate_touch_layout_editor(state);
+            }
         }
     }
 
@@ -693,38 +772,32 @@ impl UiPresentationRuntime {
     }
     /// Routes editor shortcuts or edits the selected text widget without sending keys to gameplay.
     pub fn touch_editor_key(&mut self, key: &str, modifiers: ui::mod_panel::FieldModifiers) {
-        let state = &mut self.screens.touch;
-        if state.text_edit_mode && !modifiers.control && !modifiers.alt && !modifiers.super_key {
-            let selected = state
+        let text_edit_mode = self.screens.touch.text_edit_mode;
+        if text_edit_mode && !modifiers.control && !modifiers.alt && !modifiers.super_key {
+            let selected = self
+                .screens
+                .touch
                 .editor
                 .as_ref()
                 .and_then(mod_ui::HudEditor::selected_card_id)
-                .and_then(|id| id.strip_prefix("textbox_"))
-                .map(str::to_owned);
-            if let Some(id) = selected
-                && let Some(mut widget) = state.saved.text_boxes().get(&id).cloned()
-            {
+                .is_some_and(|id| id.starts_with("textbox_"));
+            if selected {
                 if key == "Backspace" || key == "Delete" {
-                    if widget.label.chars().count() > 1 {
-                        widget.label.pop();
-                    }
-                } else if key.chars().count() == 1
-                    && !key.chars().any(char::is_control)
-                    && widget.label.chars().count() < 96
-                {
-                    widget.label.push_str(key);
+                    self.backspace_selected_touch_text_box();
                 } else if key == "Escape" {
-                    state.text_edit_mode = false;
+                    self.screens.touch.text_edit_mode = false;
+                    if let Some(editor) = &mut self.screens.touch.editor {
+                        editor.set_text_keyboard(false);
+                    }
+                } else if key.chars().count() == 1 && !key.chars().any(char::is_control) {
+                    self.append_selected_touch_text_box_text(key);
                 } else {
                     return;
-                }
-                if state.saved.set_text_box(&id, widget) {
-                    Self::invalidate_touch_layout_editor(state);
                 }
                 return;
             }
         }
-        if let Some(editor) = &mut state.editor {
+        if let Some(editor) = &mut self.screens.touch.editor {
             editor.host_key(key, modifiers);
         }
     }
