@@ -3,8 +3,8 @@ use std::{collections::HashMap, num::NonZeroU64};
 
 use bevy::prelude::{Res, ResMut, Resource};
 use semantic_input::{
-    ActionSnapshot, BindingError, ButtonEdges, ControlSettings, DeviceFrame, InputContext, KeyboardMouseFrame,
-    PhysicalControl, ReleaseReason, RouterError, SemanticInputRouter, TouchContact,
+    ActionSnapshot, BindingError, ControlSettings, DeviceFrame, InputContext,
+    KeyboardMouseFrame, PhysicalControl, ReleaseReason, RouterError, SemanticInputRouter, TouchContact,
 };
 
 pub(crate) mod physical;
