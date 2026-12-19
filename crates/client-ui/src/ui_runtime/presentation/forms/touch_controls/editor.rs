@@ -367,7 +367,7 @@ impl UiPresentationRuntime {
                 }
                 Some("hud.event_type") => {
                     self.screens.touch.selected_event_kind =
-                        (self.screens.touch.selected_event_kind + 1) % 6;
+                        (self.screens.touch.selected_event_kind + 1) % 7;
                     self.update_selected_touch_event_label();
                     return;
                 }
@@ -584,6 +584,9 @@ impl UiPresentationRuntime {
         else {
             return;
         };
+        if id.starts_with("textbox_") {
+            return;
+        }
         let event = launcher::menu::settings_options::touch_layout::TouchButtonEvent::from_index(
             state.selected_event_kind,
         );

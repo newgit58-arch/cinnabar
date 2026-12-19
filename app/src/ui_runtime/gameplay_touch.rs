@@ -370,6 +370,9 @@ pub(crate) fn drive_gameplay_touch_targets(
                         }
                         terminal_event = true;
                     }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleActiveLayerVisibility => {
+                        presentation.toggle_touch_active_layer_visibility();
+                    }
                 }
                 if terminal_event {
                     break;

@@ -130,6 +130,19 @@ impl UiPresentationRuntime {
         self.screens.touch.saved.joystick_settings()
     }
 
+    /// Toggles the selected layer's runtime visibility.
+    pub fn toggle_touch_active_layer_visibility(&mut self) -> bool {
+        let state = &mut self.screens.touch;
+        if !state.saved.toggle_active_layer_visibility() {
+            return false;
+        }
+        state.catalog = None;
+        state.base = None;
+        state.base_viewport = None;
+        state.editor_viewport = None;
+        true
+    }
+
     /// Ordered tap events configured for a painted gameplay touch control.
     pub fn touch_button_events(
         &self,

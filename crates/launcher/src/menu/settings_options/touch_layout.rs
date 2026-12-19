@@ -186,6 +186,7 @@ pub enum TouchButtonEvent {
     OpenEmotes,
     OpenChat,
     OpenPause,
+    ToggleActiveLayerVisibility,
 }
 
 impl TouchButtonEvent {
@@ -198,18 +199,20 @@ impl TouchButtonEvent {
             Self::OpenEmotes => "Emotes",
             Self::OpenChat => "Chat",
             Self::OpenPause => "Pause Menu",
+            Self::ToggleActiveLayerVisibility => "Toggle Layer",
         }
     }
 
     /// Cycles the editor's event picker through supported actions.
     pub const fn from_index(index: u8) -> Self {
-        match index % 6 {
+        match index % 7 {
             0 => Self::ToggleUtilities,
             1 => Self::ToggleDebugOverlay,
             2 => Self::TogglePlayerList,
             3 => Self::OpenEmotes,
             4 => Self::OpenChat,
-            _ => Self::OpenPause,
+            5 => Self::OpenPause,
+            _ => Self::ToggleActiveLayerVisibility,
         }
     }
 }
