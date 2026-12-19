@@ -427,6 +427,7 @@ impl TouchLayout {
             return false;
         }
         self.active_layer = Some(name.to_owned());
+        self.sync_active_profile();
         true
     }
 
@@ -845,6 +846,18 @@ mod tests {
         assert_eq!(layout.assigned_layer("attack"), None);
         assert!(layout.delete_active_layer());
         assert_eq!(layout.assigned_layer("jump"), None);
+    }
+
+    #[test]
+    fn selecting_a_layer_is_saved_in_the_active_profile() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.create_layer("Vehicle"));
+        assert!(layout.create_layer("Combat"));
+        assert!(layout.select_layer("Vehicle"));
+        assert!(layout.create_profile("Profile"));
+        assert!(layout.select_layer("Combat"));
+        assert!(layout.switch_profile("Profile"));
+        assert_eq!(layout.active_layer(), Some("Vehicle"));
     }
 
     #[test]
