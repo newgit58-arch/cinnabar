@@ -346,7 +346,10 @@ impl SemanticTouchTargets {
             .filter_map(|contact| contact.hit_id)
             .collect::<Vec<_>>();
         let mut current = Vec::new();
-        for button in buttons.iter().filter(|button| held_ids.contains(&button.hit_id)) {
+        for button in buttons
+            .iter()
+            .filter(|button| held_ids.contains(&button.hit_id))
+        {
             if !current.contains(&button.control) {
                 current.push(button.control);
             }
