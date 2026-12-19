@@ -853,10 +853,22 @@ fn apply_builtin_button_styles(
             let Some(button) = value.as_object_mut() else {
                 continue;
             };
-            button.insert("$released_color".into(), serde_json::json!(color(style.released_color)));
-            button.insert("$pressed_color".into(), serde_json::json!(color(style.pressed_color)));
-            button.insert("$border_color".into(), serde_json::json!(color(style.border_color)));
-            button.insert("$border_offset".into(), serde_json::json!(style.border_width));
+            button.insert(
+                "$released_color".into(),
+                serde_json::json!(color(style.released_color)),
+            );
+            button.insert(
+                "$pressed_color".into(),
+                serde_json::json!(color(style.pressed_color)),
+            );
+            button.insert(
+                "$border_color".into(),
+                serde_json::json!(color(style.border_color)),
+            );
+            button.insert(
+                "$border_offset".into(),
+                serde_json::json!(style.border_width),
+            );
             button.insert(
                 "$border_inset".into(),
                 serde_json::json!(if style.border_width == 0 {
@@ -865,7 +877,10 @@ fn apply_builtin_button_styles(
                     format!("100% - {}px", style.border_width * 2)
                 }),
             );
-            button.insert("$corner_radius".into(), serde_json::json!(style.corner_radius));
+            button.insert(
+                "$corner_radius".into(),
+                serde_json::json!(style.corner_radius),
+            );
             button.insert(
                 "$pressed_size".into(),
                 serde_json::json!(if style.pressed_scale == 100 && style.border_width == 0 {
@@ -1268,6 +1283,4 @@ mod tests {
         assert_eq!(node["$corner_radius"], serde_json::json!(10));
         assert_eq!(node["$pressed_size"], serde_json::json!("92% - 6px"));
     }
-
-
 }
