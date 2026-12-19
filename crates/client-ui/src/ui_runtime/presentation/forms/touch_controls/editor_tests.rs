@@ -823,9 +823,7 @@ fn touch_editor_can_condition_layer_visibility_on_control_mode() {
 
 #[test]
 fn touch_editor_previews_device_and_scene_layer_conditions() {
-    use launcher::menu::settings_options::touch_layout::{
-        TouchGameState, TouchLayerOperation,
-    };
+    use launcher::menu::settings_options::touch_layout::{TouchGameState, TouchLayerOperation};
     let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
         return;
     };
@@ -859,13 +857,11 @@ fn touch_editor_previews_device_and_scene_layer_conditions() {
         presentation.screens.touch.operation,
         TouchLayerOperation::PhysicalMouse
     );
-    assert!(
-        !presentation.screens.touch.saved.layer_visible_in_state(
-            "Layer 1",
-            presentation.screens.touch.operation,
-            presentation.screens.touch.game_state,
-        )
-    );
+    assert!(!presentation.screens.touch.saved.layer_visible_in_state(
+        "Layer 1",
+        presentation.screens.touch.operation,
+        presentation.screens.touch.game_state,
+    ));
 
     click_action(&mut presentation, "hud.preview_scene");
     assert_eq!(
@@ -889,13 +885,11 @@ fn touch_editor_previews_device_and_scene_layer_conditions() {
         presentation.screens.touch.game_state,
         TouchGameState::InGame
     );
-    assert!(
-        presentation.screens.touch.saved.layer_visible_in_state(
-            "Layer 1",
-            presentation.screens.touch.operation,
-            presentation.screens.touch.game_state,
-        )
-    );
+    assert!(presentation.screens.touch.saved.layer_visible_in_state(
+        "Layer 1",
+        presentation.screens.touch.operation,
+        presentation.screens.touch.game_state,
+    ));
     paint(&mut presentation, &runtime, [1280, 720]);
 }
 
