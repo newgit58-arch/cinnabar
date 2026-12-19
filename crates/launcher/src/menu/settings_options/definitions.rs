@@ -297,7 +297,7 @@ const GRAPHICS: &[SettingChoice] = &[
 ];
 
 /// Actions available to player-created virtual touch buttons. Index zero disables a slot.
-const CUSTOM_TOUCH_ACTIONS: &[SettingChoice] = &[
+const CUSTOM_TOUCH_KEYS: &[SettingChoice] = &[
     SettingChoice { name: "touch_button_key_radio_off", label: "Off" },
     SettingChoice { name: "touch_button_key_radio_w", label: "W" },
     SettingChoice { name: "touch_button_key_radio_a", label: "A" },
@@ -642,21 +642,21 @@ settings! {
         [(SettingPanel::Touch, 1)], [], None, None;
     TouchControlsOpacity => "touch_controls_opacity", slider("Touch Controls Opacity", ui::MIN_TOUCH_CONTROLS_OPACITY_PERCENT as i32, ui::MAX_TOUCH_CONTROLS_OPACITY_PERCENT as i32, ui::DEFAULT_TOUCH_CONTROLS_OPACITY_PERCENT as i32),
         [(SettingPanel::Touch, 2)], [], None, None;
-    TouchButton1Action => "touch_button_1_action", dropdown("Custom Touch Button 1", CUSTOM_TOUCH_ACTIONS, 0),
+    TouchButton1Key => "touch_button_1_key", dropdown("Custom Touch Button 1", CUSTOM_TOUCH_KEYS, 0),
         [(SettingPanel::Touch, 3)], [], None, None;
-    TouchButton2Action => "touch_button_2_action", dropdown("Custom Touch Button 2", CUSTOM_TOUCH_ACTIONS, 0),
+    TouchButton2Key => "touch_button_2_key", dropdown("Custom Touch Button 2", CUSTOM_TOUCH_KEYS, 0),
         [(SettingPanel::Touch, 4)], [], None, None;
-    TouchButton3Action => "touch_button_3_action", dropdown("Custom Touch Button 3", CUSTOM_TOUCH_ACTIONS, 0),
+    TouchButton3Key => "touch_button_3_key", dropdown("Custom Touch Button 3", CUSTOM_TOUCH_KEYS, 0),
         [(SettingPanel::Touch, 5)], [], None, None;
-    TouchButton4Action => "touch_button_4_action", dropdown("Custom Touch Button 4", CUSTOM_TOUCH_ACTIONS, 0),
+    TouchButton4Key => "touch_button_4_key", dropdown("Custom Touch Button 4", CUSTOM_TOUCH_KEYS, 0),
         [(SettingPanel::Touch, 6)], [], None, None;
-    TouchButton5Action => "touch_button_5_action", dropdown("Custom Touch Button 5", CUSTOM_TOUCH_ACTIONS, 0),
+    TouchButton5Key => "touch_button_5_key", dropdown("Custom Touch Button 5", CUSTOM_TOUCH_KEYS, 0),
         [(SettingPanel::Touch, 7)], [], None, None;
-    TouchButton6Action => "touch_button_6_action", dropdown("Custom Touch Button 6", CUSTOM_TOUCH_ACTIONS, 0),
+    TouchButton6Key => "touch_button_6_key", dropdown("Custom Touch Button 6", CUSTOM_TOUCH_KEYS, 0),
         [(SettingPanel::Touch, 8)], [], None, None;
-    TouchButton7Action => "touch_button_7_action", dropdown("Custom Touch Button 7", CUSTOM_TOUCH_ACTIONS, 0),
+    TouchButton7Key => "touch_button_7_key", dropdown("Custom Touch Button 7", CUSTOM_TOUCH_KEYS, 0),
         [(SettingPanel::Touch, 9)], [], None, None;
-    TouchButton8Action => "touch_button_8_action", dropdown("Custom Touch Button 8", CUSTOM_TOUCH_ACTIONS, 0),
+    TouchButton8Key => "touch_button_8_key", dropdown("Custom Touch Button 8", CUSTOM_TOUCH_KEYS, 0),
         [(SettingPanel::Touch, 10)], [], None, None;
     NametagBackgroundOpacity => "nametag_background_opacity", slider("options.nametagBackgroundOpacity", 0, 100, 25),
         [(SettingPanel::VideoCrosshair, 4)], [SettingsGroup::Video], None, None;
