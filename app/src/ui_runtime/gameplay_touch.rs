@@ -310,12 +310,13 @@ pub(crate) fn drive_gameplay_touch_targets(
     mut wheel_events: Option<ResMut<Messages<MouseWheel>>>,
     windows: Query<(bevy::prelude::Entity, &Window), With<PrimaryWindow>>,
     mut state: Local<TouchControlState>,
+    mut key_event_contacts: Local<std::collections::HashSet<u16>>,
     mut mod_button_epoch: Local<u64>,
     world: Option<Res<crate::runtime::world::ClientWorld>>,
     mut world_touches: WorldTouchContext,
     time: Res<Time<Real>>,
 ) {
-    targets.release_all();
+    targets.clear_touch_frame();
     let now_millis = u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX);
     // Every event is consumed each frame, so none replays once gameplay regains input.
     let events: Vec<_> = touch_input
@@ -324,7 +325,9 @@ pub(crate) fn drive_gameplay_touch_targets(
         .unwrap_or_default();
     let Some(mut presentation) = presentation.filter(|view| view.touch_controls_enabled()) else {
         state.clear();
+        key_event_contacts.clear();
         world_touches.forget();
+        targets.release_all();
         return;
     };
     let gameplay = match (player.as_deref(), windows.single()) {
@@ -336,9 +339,11 @@ pub(crate) fn drive_gameplay_touch_targets(
     };
     let (Some((window_entity, window)), Some(mut player)) = (gameplay, player) else {
         state.clear();
+        key_event_contacts.clear();
         world_touches.forget();
         presentation.set_touch_contacts(Vec::new());
         presentation.close_touch_utilities();
+        targets.release_all();
         return;
     };
     // Panels and modals over the world own touches, so mod buttons beneath them never fire.
@@ -428,6 +433,49 @@ pub(crate) fn drive_gameplay_touch_targets(
     for hit_id in pressed {
         targets.press(hit_id);
     }
+    let mut held_key_button_ids = std::collections::HashSet::new();
+    let mut held_key_controls = Vec::new();
+    if !mod_buttons_covered {
+        for sample in state.sample() {
+            let Some(hit_id) = sample.hit_id else {
+                continue;
+            };
+            for (index, event) in presentation
+                .touch_button_events(hit_id)
+                .iter()
+                .enumerate()
+            {
+                if *event == launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key
+                    && let Some(control) = parse_touch_event_key(
+                        &presentation.touch_button_event_value(hit_id, index),
+                    )
+                {
+                    held_key_button_ids.insert(hit_id);
+                    held_key_controls.push(control);
+                }
+            }
+        }
+        targets.set_event_key_holds(held_key_controls);
+        for (_, hit_id) in &completed_taps {
+            if key_event_contacts.contains(hit_id) {
+                continue;
+            }
+            for (index, event) in presentation
+                .touch_button_events(*hit_id)
+                .iter()
+                .enumerate()
+            {
+                if *event == launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key
+                    && let Some(control) = parse_touch_event_key(
+                        &presentation.touch_button_event_value(*hit_id, index),
+                    )
+                {
+                    targets.queue_key_pulse(control);
+                }
+            }
+        }
+    }
+    *key_event_contacts = held_key_button_ids;
     let mut terminal_event = false;
     if !mod_buttons_covered {
         for (_, hit_id) in completed_taps {
@@ -472,11 +520,7 @@ pub(crate) fn drive_gameplay_touch_targets(
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::ScrollDown => {
                         write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
                     }
-                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key => {
-                        if let Some(control) = parse_touch_event_key(&event_value) {
-                            targets.queue_key_pulse(control);
-                        }
-                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key => {}
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::LauncherEvent => {
                         match event_value.as_str() {
                             "launcher.event.switch_ime" | "switch_ime" => {
@@ -571,6 +615,7 @@ pub(crate) fn drive_gameplay_touch_targets(
             touches.clear_just_pressed(id);
         }
         state.clear();
+        key_event_contacts.clear();
         world_touches.forget();
         presentation.set_touch_contacts(Vec::new());
         targets.release_all();
