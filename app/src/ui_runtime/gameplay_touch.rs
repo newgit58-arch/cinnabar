@@ -715,7 +715,7 @@ mod tests {
             })
         };
         let mut state = TouchControlState::default();
-        apply_touch_events(
+        let started = apply_touch_events(
             &mut state,
             [
                 (1, TouchPhase::Started, [0.25, 0.5]),
@@ -724,6 +724,8 @@ mod tests {
             region,
         )
         .unwrap();
+        assert_eq!(started.pressed, [touch::JUMP]);
+        assert_eq!(started.event_pressed, [touch::JUMP, mod_button]);
         let frame = apply_touch_events(
             &mut state,
             [
