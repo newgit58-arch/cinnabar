@@ -81,7 +81,11 @@ fn parse_touch_event_key(name: &str) -> Option<PhysicalControl> {
             name if name.starts_with("numpad") => {
                 // GLFW calls the numeric keypad keys KP_0 through KP_9.
                 let digit = &name["numpad".len()..];
-                return (key == format!("kp{digit}") || key == format!("keypad{digit}"))
+                return (
+                    key == debug
+                        || key == format!("kp{digit}")
+                        || key == format!("keypad{digit}")
+                )
                     .then_some(PhysicalControl::KeyboardUsage(*usage));
             }
             _ => "",
