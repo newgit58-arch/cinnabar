@@ -710,6 +710,8 @@ fn authored_text_widgets_accept_keyboard_text_edits_when_edit_mode_is_enabled() 
         presentation.screens.touch.saved.text_boxes()[&id].label,
         "Text"
     );
+}
+
 #[test]
 fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
     let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
@@ -758,4 +760,3 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
     paint(&mut presentation, &runtime, [1280, 720]);
 }
 
-}
