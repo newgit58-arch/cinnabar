@@ -12,7 +12,7 @@ const UNITS: f32 = 10_000.;
 const SCALE_UNITS: f32 = 1_000.;
 /// Mod button placements kept for mods that are not loaded, beyond which later names drop.
 const MAX_MOD_PLACEMENTS: usize = 64;
-pub const MAX_CUSTOM_TOUCH_BUTTONS: usize = 4;
+pub const MAX_CUSTOM_TOUCH_BUTTONS: usize = 8;
 
 /// A configured player-owned touch button, addressed by its stable slot.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -221,6 +221,10 @@ impl SettingsOptions {
             SettingId::TouchButton2Action,
             SettingId::TouchButton3Action,
             SettingId::TouchButton4Action,
+            SettingId::TouchButton5Action,
+            SettingId::TouchButton6Action,
+            SettingId::TouchButton7Action,
+            SettingId::TouchButton8Action,
         ];
         settings
             .into_iter()
