@@ -12,7 +12,7 @@ impl SemanticInputRouter {
         sample: &mut Sample,
     ) -> Option<OrderedActions> {
         let events = frame.desktop_events.as_ref()?;
-        if mode != InputMode::KeyboardMouse {
+        if !matches!(mode, InputMode::KeyboardMouse | InputMode::Touch) {
             return None;
         }
         let mut output = OrderedActions::default();
