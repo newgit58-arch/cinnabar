@@ -100,6 +100,8 @@ struct TouchFrame {
     lifted: Vec<TouchContact>,
     /// Controls a finger newly captured, even if it lifted again in the same frame.
     pressed: Vec<u16>,
+    /// Every authored button that received a press edge, including release-completed buttons.
+    event_pressed: Vec<u16>,
     /// Mod buttons whose finger lifted inside them, in completion order.
     mod_taps: Vec<u16>,
     /// All configured controls that completed a tap, in touch-event order.
@@ -161,9 +163,11 @@ fn apply_touch_events(
                 }
                 if state.begin(id, position, 0, region)
                     && let Some(region) = region
-                    && !completes_on_release(region.hit_id)
                 {
-                    frame.pressed.push(region.hit_id);
+                    frame.event_pressed.push(region.hit_id);
+                    if !completes_on_release(region.hit_id) {
+                        frame.pressed.push(region.hit_id);
+                    }
                 }
             }
             TouchPhase::Moved => {
@@ -308,8 +312,6 @@ pub(crate) fn drive_gameplay_touch_targets(
     mut wheel_events: Option<ResMut<Messages<MouseWheel>>>,
     windows: Query<(bevy::prelude::Entity, &Window), With<PrimaryWindow>>,
     mut state: Local<TouchControlState>,
-    mut key_event_contacts: Local<std::collections::HashSet<u16>>,
-    mut launcher_scroll_contacts: Local<std::collections::HashSet<u16>>,
     mut mod_button_epoch: Local<u64>,
     world: Option<Res<crate::runtime::world::ClientWorld>>,
     mut world_touches: WorldTouchContext,
@@ -324,8 +326,6 @@ pub(crate) fn drive_gameplay_touch_targets(
         .unwrap_or_default();
     let Some(mut presentation) = presentation.filter(|view| view.touch_controls_enabled()) else {
         state.clear();
-        key_event_contacts.clear();
-        launcher_scroll_contacts.clear();
         world_touches.forget();
         targets.release_all();
         return;
@@ -376,8 +376,8 @@ pub(crate) fn drive_gameplay_touch_targets(
     let TouchFrame {
         mut lifted,
         pressed,
+        event_pressed,
         mod_taps,
-        completed_taps,
         cancelled,
     } = match apply_touch_events(&mut state, events, |position| {
         presentation.gameplay_touch_region(position, size)
@@ -425,7 +425,6 @@ pub(crate) fn drive_gameplay_touch_targets(
                 touches.clear_just_pressed(id);
             }
             state.clear();
-            key_event_contacts.clear();
             world_touches.forget();
             presentation.set_touch_contacts(Vec::new());
             targets.release_all();
@@ -435,7 +434,6 @@ pub(crate) fn drive_gameplay_touch_targets(
     for hit_id in pressed {
         targets.press(hit_id);
     }
-    let previous_key_event_contacts = key_event_contacts.clone();
     let mut held_key_button_ids = std::collections::HashSet::new();
     let mut held_key_controls = Vec::new();
     let mut held_scroll_contacts = std::collections::HashSet::new();
@@ -476,10 +474,9 @@ pub(crate) fn drive_gameplay_touch_targets(
         }
         targets.set_event_key_holds(held_key_controls);
     }
-    *key_event_contacts = held_key_button_ids;
     let mut terminal_event = false;
     if !mod_buttons_covered {
-        for (_, hit_id) in completed_taps {
+        for hit_id in event_pressed {
             for (event_index, event) in presentation
                 .touch_button_events(hit_id)
                 .into_iter()
@@ -522,7 +519,7 @@ pub(crate) fn drive_gameplay_touch_targets(
                         write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
                     }
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key => {
-                        if !previous_key_event_contacts.contains(&hit_id)
+                        if !held_key_button_ids.contains(&hit_id)
                             && let Some(control) = parse_touch_event_key(&event_value)
                         {
                             targets.queue_key_pulse(control);
@@ -547,7 +544,7 @@ pub(crate) fn drive_gameplay_touch_targets(
                                 write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
                             }
                             "launcher.event.scroll_up" | "scroll_up"
-                                if !launcher_scroll_contacts.contains(&hit_id) =>
+                                if !held_scroll_contacts.contains(&hit_id) =>
                             {
                                 write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
                             }
