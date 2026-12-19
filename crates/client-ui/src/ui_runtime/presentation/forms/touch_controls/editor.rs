@@ -493,6 +493,38 @@ impl UiPresentationRuntime {
                     self.adjust_selected_touch_button_style(ButtonStyleAdjustment::Colors);
                     return;
                 }
+                Some("hud.button_border_color") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::BorderColor);
+                    return;
+                }
+                Some("hud.button_text_color") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::TextColor);
+                    return;
+                }
+                Some("hud.button_border_down") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::BorderDown);
+                    return;
+                }
+                Some("hud.button_border_up") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::BorderUp);
+                    return;
+                }
+                Some("hud.button_radius_down") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::RadiusDown);
+                    return;
+                }
+                Some("hud.button_radius_up") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::RadiusUp);
+                    return;
+                }
+                Some("hud.button_scale_down") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::ScaleDown);
+                    return;
+                }
+                Some("hud.button_scale_up") => {
+                    self.adjust_selected_touch_button_style(ButtonStyleAdjustment::ScaleUp);
+                    return;
+                }
                 Some("hud.button_text") => {
                     self.begin_selected_touch_button_text_edit();
                     return;
@@ -1306,6 +1338,52 @@ impl UiPresentationRuntime {
                 style.text_color = [255; 4];
                 style.pressed_text_color = [255; 4];
             }
+            ButtonStyleAdjustment::BorderColor => {
+                const PALETTE: [[u8; 4]; 5] = [
+                    [0, 0, 0, 0],
+                    [30, 30, 30, 255],
+                    [120, 210, 255, 255],
+                    [255, 210, 90, 255],
+                    [255, 130, 150, 255],
+                ];
+                let index = PALETTE
+                    .iter()
+                    .position(|color| *color == style.border_color)
+                    .map_or(1, |index| (index + 1) % PALETTE.len());
+                style.border_color = PALETTE[index];
+            }
+            ButtonStyleAdjustment::TextColor => {
+                const PALETTE: [[u8; 4]; 4] = [
+                    [0, 0, 0, 255],
+                    [255, 255, 255, 255],
+                    [120, 210, 255, 255],
+                    [255, 210, 90, 255],
+                ];
+                let index = PALETTE
+                    .iter()
+                    .position(|color| *color == style.text_color)
+                    .map_or(1, |index| (index + 1) % PALETTE.len());
+                style.text_color = PALETTE[index];
+                style.pressed_text_color = PALETTE[(index + 1) % PALETTE.len()];
+            }
+            ButtonStyleAdjustment::BorderDown => {
+                style.border_width = style.border_width.saturating_sub(1);
+            }
+            ButtonStyleAdjustment::BorderUp => {
+                style.border_width = style.border_width.saturating_add(1).min(8);
+            }
+            ButtonStyleAdjustment::RadiusDown => {
+                style.corner_radius = style.corner_radius.saturating_sub(1);
+            }
+            ButtonStyleAdjustment::RadiusUp => {
+                style.corner_radius = style.corner_radius.saturating_add(1).min(16);
+            }
+            ButtonStyleAdjustment::ScaleDown => {
+                style.pressed_scale = style.pressed_scale.saturating_sub(2).max(80);
+            }
+            ButtonStyleAdjustment::ScaleUp => {
+                style.pressed_scale = style.pressed_scale.saturating_add(2).min(100);
+            }
         }
         if state.saved.set_button_style(&id, style) {
             Self::invalidate_touch_layout_editor(state);
@@ -1595,6 +1673,14 @@ enum ButtonStyleAdjustment {
     FontDown,
     FontUp,
     Colors,
+    BorderColor,
+    TextColor,
+    BorderDown,
+    BorderUp,
+    RadiusDown,
+    RadiusUp,
+    ScaleDown,
+    ScaleUp,
 }
 
 #[derive(Clone, Copy)]
