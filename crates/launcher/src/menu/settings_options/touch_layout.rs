@@ -1269,8 +1269,14 @@ mod tests {
     #[test]
     fn event_picker_cycles_through_scroll_actions() {
         assert_eq!(TouchButtonEvent::from_index(7), TouchButtonEvent::ScrollUp);
-        assert_eq!(TouchButtonEvent::from_index(8), TouchButtonEvent::ScrollDown);
-        assert_eq!(TouchButtonEvent::from_index(9), TouchButtonEvent::ToggleUtilities);
+        assert_eq!(
+            TouchButtonEvent::from_index(8),
+            TouchButtonEvent::ScrollDown
+        );
+        assert_eq!(
+            TouchButtonEvent::from_index(9),
+            TouchButtonEvent::ToggleUtilities
+        );
     }
 
 }
