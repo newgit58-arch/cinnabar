@@ -892,13 +892,11 @@ fn touch_editor_previews_device_and_scene_layer_conditions() {
         presentation.screens.touch.game_state,
         TouchGameState::InMenu
     );
-    assert!(
-        !presentation.screens.touch.saved.layer_visible_in_state(
-            "Layer 1",
-            presentation.screens.touch.operation,
-            presentation.screens.touch.game_state,
-        )
-    );
+    assert!(!presentation.screens.touch.saved.layer_visible_in_state(
+        "Layer 1",
+        presentation.screens.touch.operation,
+        presentation.screens.touch.game_state,
+    ));
 
     click_action(&mut presentation, "hud.preview_reset");
     assert_eq!(
