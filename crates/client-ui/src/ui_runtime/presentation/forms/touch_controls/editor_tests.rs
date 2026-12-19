@@ -723,10 +723,18 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
         presentation.touch_editor_pointer(at, true, false);
         presentation.touch_editor_pointer(at, false, false);
     };
+    let selected_control = presentation
+        .screens
+        .touch
+        .editor
+        .as_ref()
+        .and_then(mod_ui::HudEditor::selected_card_id)
+        .expect("touch editor selects a control")
+        .to_owned();
     click_action(&mut presentation, "hud.event_add");
     click_action(&mut presentation, "hud.event_type");
     click_action(&mut presentation, "hud.event_add");
-    let events = presentation.screens.touch.saved.button_events("jump");
+    let events = presentation.screens.touch.saved.button_events(&selected_control);
     assert_eq!(
         events,
         [
@@ -736,7 +744,7 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
     );
     click_action(&mut presentation, "hud.event_up");
     assert_eq!(
-        presentation.screens.touch.saved.button_events("jump"),
+        presentation.screens.touch.saved.button_events(&selected_control),
         [
             launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleDebugOverlay,
             launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities,
@@ -744,7 +752,7 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
     );
     click_action(&mut presentation, "hud.event_delete");
     assert_eq!(
-        presentation.screens.touch.saved.button_events("jump"),
+        presentation.screens.touch.saved.button_events(&selected_control),
         [launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities]
     );
     paint(&mut presentation, &runtime, [1280, 720]);
