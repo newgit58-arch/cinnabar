@@ -566,6 +566,31 @@ mod tests {
     }
 
     #[test]
+    fn custom_touch_modifier_updates_modifier_chords() {
+        let button = CustomTouchButton {
+            slot: 0,
+            hit_id: touch::custom_button(0).unwrap(),
+            control: PhysicalControl::KeyboardUsage(0xe1),
+            label: "Shift",
+        };
+        let contact = TouchContact {
+            contact_id: 43,
+            activity_sequence: 1,
+            position: [0.5, 0.5],
+            delta: [0.0, 0.0],
+            hit_id: Some(button.hit_id),
+        };
+        let mut targets = SemanticTouchTargets::default();
+        let mut keyboard = None;
+
+        targets.apply_custom_button_inputs(&[button], &[contact], &[], &mut keyboard);
+
+        let held = keyboard.as_ref().unwrap();
+        assert!(held.keys.contains(&0xe1));
+        assert!(held.modifiers.shift);
+    }
+
+    #[test]
     fn custom_touch_tap_emits_a_complete_mouse_click() {
         let button = CustomTouchButton {
             slot: 0,
