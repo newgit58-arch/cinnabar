@@ -68,6 +68,12 @@ pub(in super::super) struct TouchControls {
     /// Routes the on-screen keyboard to a layer rename instead of a text widget.
     layer_rename_mode: bool,
     layer_rename_draft: String,
+    /// Routes keyboard input to the selected button's authored label.
+    button_label_edit_mode: bool,
+    button_label_draft: String,
+    /// Routes keyboard input to the selected click-event payload.
+    event_value_edit_mode: bool,
+    event_value_draft: String,
     /// Current event type selected by the touch editor's sequence picker.
     selected_event_kind: u8,
     /// Index of the event currently selected for sequence editing.
