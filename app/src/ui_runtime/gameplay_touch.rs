@@ -146,6 +146,22 @@ fn apply_touch_events(
     Ok(frame)
 }
 
+fn write_touch_scroll(
+    events: Option<&mut Messages<MouseWheel>>,
+    window: bevy::prelude::Entity,
+    delta: f32,
+) {
+    if let Some(events) = events {
+        events.write(MouseWheel {
+            unit: MouseScrollUnit::Line,
+            x: 0.0,
+            y: delta,
+            window,
+            phase: TouchPhase::Moved,
+        });
+    }
+}
+
 fn apply_joystick_settings(sample: &mut TouchContact, deadzone: f32, sensitivity: f32) {
     if sample.hit_id != Some(touch::JOYSTICK) {
         return;
@@ -375,26 +391,10 @@ pub(crate) fn drive_gameplay_touch_targets(
                         presentation.toggle_touch_active_layer_visibility();
                     }
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::ScrollUp => {
-                        if let Some(events) = wheel_events.as_deref_mut() {
-                            events.write(MouseWheel {
-                                unit: MouseScrollUnit::Line,
-                                x: 0.0,
-                                y: 1.0,
-                                window: window_entity,
-                                phase: TouchPhase::Moved,
-                            });
-                        }
+                        write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
                     }
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::ScrollDown => {
-                        if let Some(events) = wheel_events.as_deref_mut() {
-                            events.write(MouseWheel {
-                                unit: MouseScrollUnit::Line,
-                                x: 0.0,
-                                y: -1.0,
-                                window: window_entity,
-                                phase: TouchPhase::Moved,
-                            });
-                        }
+                        write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
                     }
                 }
                 if terminal_event {
@@ -1040,5 +1040,29 @@ mod tests {
         let ended = route_samples(state.sample());
         assert!(!ended.phases[Action::Attack as usize].held);
         assert_eq!(ended.look_delta, [0.0; 2]);
+    }
+}
+
+#[cfg(test)]
+mod touch_scroll_tests {
+    use super::*;
+    use bevy::ecs::message::MessageCursor;
+
+    #[test]
+    fn configured_scroll_actions_emit_native_line_wheel_events_for_the_game_window() {
+        let window = bevy::prelude::Entity::from_raw_u32(1).unwrap();
+        let mut messages = Messages::<MouseWheel>::default();
+        write_touch_scroll(Some(&mut messages), window, 1.0);
+        write_touch_scroll(Some(&mut messages), window, -1.0);
+        let mut cursor = MessageCursor::default();
+        let events: Vec<_> = cursor.read(&messages).collect();
+        assert_eq!(events.len(), 2);
+        assert!(events.iter().all(|event| {
+            event.window == window
+                && event.unit == MouseScrollUnit::Line
+                && event.x == 0.0
+                && event.phase == TouchPhase::Moved
+        }));
+        assert_eq!(events.iter().map(|event| event.y).collect::<Vec<_>>(), [1.0, -1.0]);
     }
 }
