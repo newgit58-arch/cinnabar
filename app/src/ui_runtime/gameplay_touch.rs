@@ -309,6 +309,7 @@ pub(crate) fn drive_gameplay_touch_targets(
     windows: Query<(bevy::prelude::Entity, &Window), With<PrimaryWindow>>,
     mut state: Local<TouchControlState>,
     mut key_event_contacts: Local<std::collections::HashSet<u16>>,
+    mut launcher_scroll_contacts: Local<std::collections::HashSet<u16>>,
     mut mod_button_epoch: Local<u64>,
     world: Option<Res<crate::runtime::world::ClientWorld>>,
     mut world_touches: WorldTouchContext,
@@ -324,6 +325,7 @@ pub(crate) fn drive_gameplay_touch_targets(
     let Some(mut presentation) = presentation.filter(|view| view.touch_controls_enabled()) else {
         state.clear();
         key_event_contacts.clear();
+        launcher_scroll_contacts.clear();
         world_touches.forget();
         targets.release_all();
         return;
@@ -435,6 +437,7 @@ pub(crate) fn drive_gameplay_touch_targets(
     }
     let mut held_key_button_ids = std::collections::HashSet::new();
     let mut held_key_controls = Vec::new();
+    let mut held_scroll_contacts = std::collections::HashSet::new();
     if !mod_buttons_covered {
         for sample in state.sample() {
             let Some(hit_id) = sample.hit_id else {
@@ -452,6 +455,21 @@ pub(crate) fn drive_gameplay_touch_targets(
                 {
                     held_key_button_ids.insert(hit_id);
                     held_key_controls.push(control);
+                }
+                if *event
+                    == launcher::menu::settings_options::touch_layout::TouchButtonEvent::LauncherEvent
+                {
+                    match value.as_str() {
+                        "launcher.event.scroll_up" | "scroll_up" => {
+                            held_scroll_contacts.insert(hit_id);
+                            write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
+                        }
+                        "launcher.event.scroll_down" | "scroll_down" => {
+                            held_scroll_contacts.insert(hit_id);
+                            write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
+                        }
+                        _ => {}
+                    }
                 }
             }
         }
@@ -539,10 +557,14 @@ pub(crate) fn drive_gameplay_touch_targets(
                             "launcher.event.scroll_down.single" | "scroll_down.single" => {
                                 write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
                             }
-                            "launcher.event.scroll_up" | "scroll_up" => {
+                            "launcher.event.scroll_up" | "scroll_up"
+                                if !launcher_scroll_contacts.contains(&hit_id) =>
+                            {
                                 write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
                             }
-                            "launcher.event.scroll_down" | "scroll_down" => {
+                            "launcher.event.scroll_down" | "scroll_down"
+                                if !launcher_scroll_contacts.contains(&hit_id) =>
+                            {
                                 write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
                             }
                             "toggle_utilities" => presentation.toggle_touch_utilities(),
@@ -611,6 +633,7 @@ pub(crate) fn drive_gameplay_touch_targets(
         }
         state.clear();
         key_event_contacts.clear();
+        launcher_scroll_contacts.clear();
         world_touches.forget();
         presentation.set_touch_contacts(Vec::new());
         targets.release_all();
