@@ -426,12 +426,23 @@ impl UiPresentationRuntime {
                     let state = &mut self.screens.touch;
                     let renamed = state.layer_rename_mode
                         && state.saved.rename_active_layer(&state.layer_rename_draft);
+                    let label_changed = if state.button_label_edit_mode {
+                        state
+                            .editor
+                            .as_ref()
+                            .and_then(mod_ui::HudEditor::selected_card_id)
+                            .map(str::to_owned)
+                            .is_some_and(|id| state.saved.set_button_label(&id, &state.button_label_draft))
+                    } else {
+                        false
+                    };
                     state.layer_rename_mode = false;
+                    state.button_label_edit_mode = false;
                     state.text_edit_mode = false;
                     if let Some(editor) = &mut state.editor {
                         editor.set_text_keyboard(false);
                     }
-                    if renamed {
+                    if renamed || label_changed {
                         Self::invalidate_touch_layout_editor(state);
                         self.update_selected_touch_event_label();
                     }
@@ -451,6 +462,10 @@ impl UiPresentationRuntime {
                 }
                 Some("hud.button_color") => {
                     self.adjust_selected_touch_button_style(ButtonStyleAdjustment::Colors);
+                    return;
+                }
+                Some("hud.button_text") => {
+                    self.begin_selected_touch_button_text_edit();
                     return;
                 }
                 Some(action) if action.starts_with("hud.text_key_") => {
@@ -827,6 +842,10 @@ impl UiPresentationRuntime {
                 .take(remaining)
                 .collect();
             state.layer_rename_draft.push_str(&accepted);
+        } else if self.screens.touch.button_label_edit_mode {
+            let state = &mut self.screens.touch;
+            let remaining = 96_usize.saturating_sub(state.button_label_draft.chars().count());
+            state.button_label_draft.extend(text.chars().take(remaining));
         } else {
             self.append_selected_touch_text_box_text(text);
         }
@@ -835,8 +854,44 @@ impl UiPresentationRuntime {
     fn backspace_touch_keyboard_text(&mut self) {
         if self.screens.touch.layer_rename_mode {
             self.screens.touch.layer_rename_draft.pop();
+        } else if self.screens.touch.button_label_edit_mode {
+            self.screens.touch.button_label_draft.pop();
         } else {
             self.backspace_selected_touch_text_box();
+        }
+    }
+
+    fn begin_selected_touch_button_text_edit(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        if id.starts_with("textbox_") || matches!(id.as_str(), "look" | "joystick" | "dpad") {
+            return;
+        }
+        let fallback = if let Some(slot) = id.strip_prefix("custom_").and_then(|slot| slot.parse::<usize>().ok()) {
+            state.custom_buttons.iter().find(|button| button.slot == slot).map(|button| button.label.to_owned())
+        } else if let Some(button) = state.mod_buttons.iter().find(|button| ui::mod_touch::placement_name(&button.id) == id) {
+            Some(button.label.clone())
+        } else {
+            Some(builtin_label(&id).to_owned())
+        };
+        state.button_label_draft = state
+            .saved
+            .button_label(&id)
+            .map(str::to_owned)
+            .or(fallback)
+            .unwrap_or_default();
+        state.button_label_edit_mode = true;
+        state.text_edit_mode = true;
+        if let Some(editor) = &mut state.editor {
+            editor.set_text_keyboard(true);
+            editor.set_text_keyboard_row(0);
         }
     }
 
