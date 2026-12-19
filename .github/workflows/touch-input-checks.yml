@@ -1,4 +1,5 @@
 name: Touch input checks
+# Focused Rust regression checks for configurable touch controls and hybrid input.
 
 on:
   push:
