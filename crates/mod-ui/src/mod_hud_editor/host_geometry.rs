@@ -21,19 +21,22 @@ impl HudEditor {
         self.settle_anchor_motion();
         let old = self.draft.cards.clone();
         let rebase = |placement: &mut Placement| {
-            let previous = old.iter().find(|card| card.id == placement.id).unwrap();
-            let next = geometry
-                .iter()
-                .find(|card| card.id == placement.id)
-                .unwrap();
+            let Some(previous) = old.iter().find(|card| card.id == placement.id) else {
+                return;
+            };
+            let Some(next) = geometry.iter().find(|next| next.id == placement.id) else {
+                return;
+            };
             rebase_placement(placement, previous, next, self.viewport);
         };
         self.history.reflow_factory(geometry, rebase);
         for hud in [&mut self.draft, &mut self.committed] {
             for card in &mut hud.cards {
+                let Some(next) = geometry.iter().find(|next| next.id == card.id) else {
+                    continue;
+                };
                 let mut placement = Placement::capture(card);
                 rebase(&mut placement);
-                let next = geometry.iter().find(|next| next.id == card.id).unwrap();
                 card.clone_from(next);
                 placement.apply_to(card);
             }
