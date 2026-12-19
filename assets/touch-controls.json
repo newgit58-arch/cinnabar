@@ -13,23 +13,45 @@
     ],
     "controls": [
       {
+        "border@cinnabar_touch.button_border": {}
+      },
+      {
         "normal": {
           "type": "image",
           "texture": "$texture",
-          "size": [
-            "100%",
-            "100%"
+          "nineslice_size": [
+            "$corner_radius",
+            "$corner_radius",
+            "$corner_radius",
+            "$corner_radius"
           ],
-          "color": "$released_color"
+          "offset": [
+            "$border_offset",
+            "$border_offset"
+          ],
+          "size": [
+            "$border_inset",
+            "$border_inset"
+          ],
+          "color": "$released_color",
+          "layer": 1
         }
       },
       {
         "held": {
           "type": "image",
           "texture": "$held_texture",
+          "nineslice_size": [
+            "$corner_radius",
+            "$corner_radius",
+            "$corner_radius",
+            "$corner_radius"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
           "size": [
-            "100%",
-            "100%"
+            "$pressed_size",
+            "$pressed_size"
           ],
           "color": "$pressed_color",
           "layer": 1,
@@ -42,6 +64,23 @@
         }
       }
     ]
+  },
+  "button_border": {
+    "type": "image",
+    "texture": "textures/ui/joystick_knob",
+    "nineslice_size": [
+      "$corner_radius",
+      "$corner_radius",
+      "$corner_radius",
+      "$corner_radius"
+    ],
+    "keep_ratio": false,
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "color": "$border_color",
+    "layer": 0
   },
   "screen": {
     "type": "screen",
