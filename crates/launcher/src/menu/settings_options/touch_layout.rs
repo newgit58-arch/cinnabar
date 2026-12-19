@@ -190,6 +190,8 @@ pub enum TouchButtonEvent {
     OpenChat,
     OpenPause,
     ToggleActiveLayerVisibility,
+    ScrollUp,
+    ScrollDown,
 }
 
 impl TouchButtonEvent {
@@ -203,19 +205,23 @@ impl TouchButtonEvent {
             Self::OpenChat => "Chat",
             Self::OpenPause => "Pause Menu",
             Self::ToggleActiveLayerVisibility => "Toggle Layer",
+            Self::ScrollUp => "Scroll Up",
+            Self::ScrollDown => "Scroll Down",
         }
     }
 
     /// Cycles the editor's event picker through supported actions.
     pub const fn from_index(index: u8) -> Self {
-        match index % 7 {
+        match index % 9 {
             0 => Self::ToggleUtilities,
             1 => Self::ToggleDebugOverlay,
             2 => Self::TogglePlayerList,
             3 => Self::OpenEmotes,
             4 => Self::OpenChat,
             5 => Self::OpenPause,
-            _ => Self::ToggleActiveLayerVisibility,
+            6 => Self::ToggleActiveLayerVisibility,
+            7 => Self::ScrollUp,
+            _ => Self::ScrollDown,
         }
     }
 }
@@ -1258,6 +1264,13 @@ mod tests {
         assert_eq!(layout.button_events("jump"), [events[2], events[1]]);
         assert!(!layout.move_button_event("jump", 8, 0));
         assert!(!layout.remove_button_event("jump", 8));
+    }
+
+    #[test]
+    fn event_picker_cycles_through_scroll_actions() {
+        assert_eq!(TouchButtonEvent::from_index(7), TouchButtonEvent::ScrollUp);
+        assert_eq!(TouchButtonEvent::from_index(8), TouchButtonEvent::ScrollDown);
+        assert_eq!(TouchButtonEvent::from_index(9), TouchButtonEvent::ToggleUtilities);
     }
 
 }
