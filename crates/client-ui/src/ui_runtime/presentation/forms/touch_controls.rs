@@ -63,6 +63,9 @@ pub(in super::super) struct TouchControls {
     editor: Option<mod_ui::HudEditor>,
     /// Enables keyboard input for the selected authored text widget.
     text_edit_mode: bool,
+    /// Routes the on-screen keyboard to a layer rename instead of a text widget.
+    layer_rename_mode: bool,
+    layer_rename_draft: String,
     /// Current event type selected by the touch editor's sequence picker.
     selected_event_kind: u8,
     /// Index of the event currently selected for sequence editing.
