@@ -633,7 +633,7 @@ fn layout_catalog(
     let controls = layout["screen"]["controls"]
         .as_array_mut()
         .expect("touch controls array");
-    mod_buttons::append_nodes(controls, mod_buttons);
+    mod_buttons::append_nodes(controls, mod_buttons, button_styles);
     custom_buttons::append_nodes(controls, custom_buttons, button_styles);
     for (index, (id, widget)) in text_boxes.iter().enumerate() {
         let foreground = widget.foreground.map(|channel| f32::from(channel) / 255.0);
