@@ -80,7 +80,8 @@ fn parse_touch_event_key(name: &str) -> Option<PhysicalControl> {
             "numpadequal" => "kpequal",
             name if name.starts_with("numpad") => {
                 // GLFW calls the numeric keypad keys KP_0 through KP_9.
-                return (key == format!("kp{}", &name["numpad".len()..]))
+                let digit = &name["numpad".len()..];
+                return (key == format!("kp{digit}") || key == format!("keypad{digit}"))
                     .then_some(PhysicalControl::KeyboardUsage(*usage));
             }
             _ => "",
@@ -1243,6 +1244,18 @@ mod touch_event_key_tests {
         assert_eq!(
             parse_touch_event_key("mouse.left"),
             Some(PhysicalControl::MouseButton(1))
+        );
+        assert_eq!(
+            parse_touch_event_key("GLFW_MOUSE_2"),
+            Some(PhysicalControl::MouseButton(2))
+        );
+        assert_eq!(
+            parse_touch_event_key("GLFW_KEY_1"),
+            Some(PhysicalControl::KeyboardUsage(0x1e))
+        );
+        assert_eq!(
+            parse_touch_event_key("GLFW_KEY_LEFT_SHIFT"),
+            Some(PhysicalControl::KeyboardUsage(0xe1))
         );
         assert_eq!(parse_touch_event_key("not-a-key"), None);
     }
