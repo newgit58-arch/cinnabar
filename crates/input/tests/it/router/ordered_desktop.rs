@@ -302,3 +302,41 @@ fn ordered_desktop_does_not_replace_the_existing_gamepad_admission_path() {
         .unwrap();
     assert!(router.finalize().unwrap().ordered.is_none());
 }
+
+#[test]
+fn ordered_mouse_buttons_remain_live_while_touch_mode_is_selected() {
+    let mut router = SemanticInputRouter::default();
+    assert!(router.set_preferred_input_mode(Some(InputMode::Touch)));
+    let mut events = DesktopEvents::default();
+    for pressed in [true, false] {
+        events.push(DesktopEvent::Button {
+            control: PhysicalControl::MouseButton(1),
+            pressed,
+            modifiers: ModifierChord::default(),
+        });
+    }
+    router
+        .route(DeviceFrame {
+            desktop_events: Some(events),
+            keyboard_mouse: Some(KeyboardMouseFrame {
+                activity_sequence: 1,
+                ..Default::default()
+            }),
+            touches: vec![semantic_input::TouchContact {
+                contact_id: 44,
+                activity_sequence: 2,
+                position: [0.2, 0.8],
+                delta: [0.0, 0.0],
+                hit_id: Some(semantic_input::touch::JUMP),
+            }],
+            ..Default::default()
+        })
+        .unwrap();
+
+    let input = router.finalize().unwrap();
+    assert_eq!(input.input_mode, InputMode::Touch);
+    assert_eq!(
+        edges(&input).into_iter().filter(|(action, _)| *action == Action::Attack).collect::<Vec<_>>(),
+        [(Action::Attack, true), (Action::Attack, false)]
+    );
+}
