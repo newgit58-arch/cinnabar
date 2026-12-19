@@ -1416,6 +1416,10 @@ impl UiPresentationRuntime {
         changed |= std::mem::replace(&mut state.layer_rename_mode, false);
         changed |= std::mem::replace(&mut state.button_label_edit_mode, false);
         changed |= std::mem::replace(&mut state.event_value_edit_mode, false);
+        changed |= state.preview_operation.take().is_some();
+        changed |= state.preview_game_state.take().is_some();
+        state.operation = state.actual_operation;
+        state.game_state = state.actual_game_state;
         state.layer_rename_draft.clear();
         state.button_label_draft.clear();
         state.event_value_draft.clear();
