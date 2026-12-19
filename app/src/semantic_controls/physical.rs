@@ -411,7 +411,7 @@ fn translate_device_frame(inputs: SemanticPhysicalInputs) -> TranslatedDeviceFra
     );
     let touch_presses = routed_touch_presses(touch_targets.pressed_controls(), &holding, &touches);
     touch_targets.apply_custom_button_inputs(
-        &custom_buttons,
+        custom_buttons,
         &touches,
         &touch_presses,
         &mut keyboard_mouse,
