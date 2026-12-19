@@ -881,6 +881,29 @@ impl TouchLayout {
         true
     }
 
+    /// Sets manual visibility for a named layer.
+    pub fn set_layer_visibility(&mut self, name: &str, visible: bool) -> bool {
+        let Some(current) = self.layers.get_mut(name) else {
+            return false;
+        };
+        if *current == visible {
+            return false;
+        }
+        *current = visible;
+        self.sync_active_profile();
+        true
+    }
+
+    /// Toggles manual visibility for a named layer.
+    pub fn toggle_layer_visibility(&mut self, name: &str) -> bool {
+        let Some(current) = self.layers.get_mut(name) else {
+            return false;
+        };
+        *current = !*current;
+        self.sync_active_profile();
+        true
+    }
+
     /// Assigns a placement identity to the active layer.
     pub fn assign_to_active_layer(&mut self, control: &str) -> bool {
         if control.is_empty() || control.len() > 96 {
