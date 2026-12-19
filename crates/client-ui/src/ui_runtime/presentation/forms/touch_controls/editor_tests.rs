@@ -793,6 +793,8 @@ fn touch_editor_can_condition_layer_visibility_on_control_mode() {
         .saved
         .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Touch));
     click_action(&mut presentation, "hud.layer_mode");
+    paint(&mut presentation, &runtime, [1280, 720]);
+    click_action(&mut presentation, "hud.layer_mode");
     assert!(!presentation
         .screens
         .touch
