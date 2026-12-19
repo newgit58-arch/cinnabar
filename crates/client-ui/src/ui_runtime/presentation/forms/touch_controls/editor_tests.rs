@@ -837,5 +837,3 @@ fn touch_editor_renames_layers_with_the_on_screen_keyboard() {
         Some("QWE")
     );
 }
-
-}
