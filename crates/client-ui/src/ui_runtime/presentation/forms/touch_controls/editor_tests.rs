@@ -822,6 +822,84 @@ fn touch_editor_can_condition_layer_visibility_on_control_mode() {
 }
 
 #[test]
+fn touch_editor_previews_device_and_scene_layer_conditions() {
+    use launcher::menu::settings_options::touch_layout::{
+        TouchGameState, TouchLayerOperation,
+    };
+    let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
+        return;
+    };
+    let click_action = |presentation: &mut UiPresentationRuntime, action: &str| {
+        let [x, y, width, height] = presentation
+            .touch_editor_action_bounds(action)
+            .expect("touch preview action is visible");
+        let at = [x + width / 2.0, y + height / 2.0];
+        presentation.touch_editor_pointer(at, true, false);
+        presentation.touch_editor_pointer(at, false, false);
+    };
+    click_action(&mut presentation, "hud.layer_add");
+    assert!(
+        presentation
+            .screens
+            .touch
+            .saved
+            .toggle_active_layer_hide_when_mouse()
+    );
+    assert!(
+        presentation
+            .screens
+            .touch
+            .saved
+            .cycle_active_layer_visibility()
+    );
+    presentation.set_touch_layer_state(TouchLayerOperation::Touch, TouchGameState::InGame);
+
+    click_action(&mut presentation, "hud.preview_device");
+    assert_eq!(
+        presentation.screens.touch.operation,
+        TouchLayerOperation::PhysicalMouse
+    );
+    assert!(
+        !presentation.screens.touch.saved.layer_visible_in_state(
+            "Layer 1",
+            presentation.screens.touch.operation,
+            presentation.screens.touch.game_state,
+        )
+    );
+
+    click_action(&mut presentation, "hud.preview_scene");
+    assert_eq!(
+        presentation.screens.touch.game_state,
+        TouchGameState::InMenu
+    );
+    assert!(
+        !presentation.screens.touch.saved.layer_visible_in_state(
+            "Layer 1",
+            presentation.screens.touch.operation,
+            presentation.screens.touch.game_state,
+        )
+    );
+
+    click_action(&mut presentation, "hud.preview_reset");
+    assert_eq!(
+        presentation.screens.touch.operation,
+        TouchLayerOperation::Touch
+    );
+    assert_eq!(
+        presentation.screens.touch.game_state,
+        TouchGameState::InGame
+    );
+    assert!(
+        presentation.screens.touch.saved.layer_visible_in_state(
+            "Layer 1",
+            presentation.screens.touch.operation,
+            presentation.screens.touch.game_state,
+        )
+    );
+    paint(&mut presentation, &runtime, [1280, 720]);
+}
+
+#[test]
 fn touch_editor_renames_layers_with_the_on_screen_keyboard() {
     let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
         return;
