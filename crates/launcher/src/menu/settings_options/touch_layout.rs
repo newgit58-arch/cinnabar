@@ -348,7 +348,7 @@ impl TouchLayerVisibility {
 }
 
 /// Zalith-compatible visibility policy for one control layer.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TouchLayerCondition {
     #[serde(default = "default_true")]
@@ -361,6 +361,16 @@ pub struct TouchLayerCondition {
 
 const fn default_true() -> bool {
     true
+}
+
+impl Default for TouchLayerCondition {
+    fn default() -> Self {
+        Self {
+            hide_when_mouse: true,
+            hide_when_gamepad: true,
+            visibility: TouchLayerVisibility::Always,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
