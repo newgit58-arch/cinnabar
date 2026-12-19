@@ -17,6 +17,28 @@ mod fixtures;
 use fixtures::{envelope, raw_text_event};
 
 #[test]
+fn custom_touch_button_cache_tracks_saved_settings_changes() {
+    let mut runtime = UiRuntime::new(1);
+    assert!(runtime.custom_touch_buttons().is_empty());
+
+    let mut settings = launcher::menu::settings_options::SettingsOptions::default();
+    assert!(settings.set(
+        launcher::menu::settings_options::SettingId::TouchButton1Key.index(),
+        2,
+    ));
+    assert!(runtime.set_control_settings(Arc::new(settings.clone())));
+    assert_eq!(runtime.custom_touch_buttons().len(), 1);
+    assert_eq!(runtime.custom_touch_buttons()[0].slot, 0);
+
+    assert!(settings.set(
+        launcher::menu::settings_options::SettingId::TouchButton1Key.index(),
+        0,
+    ));
+    assert!(runtime.set_control_settings(Arc::new(settings)));
+    assert!(runtime.custom_touch_buttons().is_empty());
+}
+
+#[test]
 fn block_cracks_are_consumed_in_sequence_and_cleared_on_session_change() {
     let mut player_runtime = player_state::PlayerState::new(4);
 
