@@ -46,7 +46,6 @@ impl Layout {
             if let Some(placement) = self.placements.iter().find(|p| p.id == card.id) {
                 resized |= card.scale != placement.scale;
                 placement.apply_to(card);
-
             }
         }
         resized
@@ -179,12 +178,18 @@ mod structural_tests {
         history.record(&hud, &hidden, false);
         history.step(false, &mut hud, &mut hidden).unwrap();
         assert_eq!(
-            hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
+            hud.cards
+                .iter()
+                .map(|card| card.id.as_str())
+                .collect::<Vec<_>>(),
             ["base"]
         );
         history.step(true, &mut hud, &mut hidden).unwrap();
         assert_eq!(
-            hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
+            hud.cards
+                .iter()
+                .map(|card| card.id.as_str())
+                .collect::<Vec<_>>(),
             ["base", "textbox_text1"]
         );
 
@@ -192,11 +197,17 @@ mod structural_tests {
         history.record(&hud, &hidden, false);
         history.step(false, &mut hud, &mut hidden).unwrap();
         assert_eq!(
-            hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
+            hud.cards
+                .iter()
+                .map(|card| card.id.as_str())
+                .collect::<Vec<_>>(),
             ["base", "textbox_text1"]
         );
         history.step(true, &mut hud, &mut hidden).unwrap();
-        assert_eq!(hud.cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(), ["base"]);
+        assert_eq!(hud.cards
+                .iter()
+                .map(|card| card.id.as_str())
+                .collect::<Vec<_>>(), ["base"]);
     }
 
     #[test]
