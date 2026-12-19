@@ -371,11 +371,11 @@ impl UiPresentationRuntime {
                     return;
                 }
                 Some("hud.text_space") => {
-                    self.append_selected_touch_text_box_text(" ");
+                    self.append_touch_keyboard_text(" ");
                     return;
                 }
                 Some("hud.text_backspace") => {
-                    self.backspace_selected_touch_text_box();
+                    self.backspace_touch_keyboard_text();
                     return;
                 }
                 Some("hud.event_type") => {
@@ -424,9 +424,16 @@ impl UiPresentationRuntime {
                 }
                 Some("hud.text_done") => {
                     let state = &mut self.screens.touch;
+                    let renamed = state.layer_rename_mode
+                        && state.saved.rename_active_layer(&state.layer_rename_draft);
+                    state.layer_rename_mode = false;
                     state.text_edit_mode = false;
                     if let Some(editor) = &mut state.editor {
                         editor.set_text_keyboard(false);
+                    }
+                    if renamed {
+                        Self::invalidate_touch_layout_editor(state);
+                        self.update_selected_touch_event_label();
                     }
                     return;
                 }
@@ -435,9 +442,8 @@ impl UiPresentationRuntime {
                     return;
                 }
                 Some(action) if action.starts_with("hud.text_key_") => {
-                    self.append_selected_touch_text_box_text(
-                        action.strip_prefix("hud.text_key_").unwrap_or_default(),
-                    );
+                    let key = action.strip_prefix("hud.text_key_").unwrap_or_default();
+                    self.append_touch_keyboard_text(touch_keyboard_value(key));
                     return;
                 }
                 Some("hud.layout_add") => {
@@ -470,6 +476,20 @@ impl UiPresentationRuntime {
                     if self.screens.touch.saved.cycle_active_layer_mode() {
                         Self::invalidate_touch_layout_editor(&mut self.screens.touch);
                         self.update_selected_touch_event_label();
+                    }
+                    return;
+                }
+                Some("hud.layer_rename") => {
+                    let state = &mut self.screens.touch;
+                    let Some(active) = state.saved.active_layer().map(str::to_owned) else {
+                        return;
+                    };
+                    state.layer_rename_draft = active;
+                    state.layer_rename_mode = true;
+                    state.text_edit_mode = true;
+                    if let Some(editor) = &mut state.editor {
+                        editor.set_text_keyboard(true);
+                        editor.set_text_keyboard_row(0);
                     }
                     return;
                 }
@@ -772,6 +792,34 @@ impl UiPresentationRuntime {
         };
         if let Some(editor) = &mut state.editor {
             editor.set_card_editor_label(&id, &label);
+        }
+    }
+
+    fn append_touch_keyboard_text(&mut self, text: &str) {
+        if self.screens.touch.layer_rename_mode {
+            if text.is_empty() {
+                return;
+            }
+            let state = &mut self.screens.touch;
+            let remaining = 32_usize.saturating_sub(state.layer_rename_draft.chars().count());
+            let accepted: String = text
+                .chars()
+                .filter(|character| {
+                    character.is_ascii_alphanumeric() || matches!(character, ' ' | '_' | '-')
+                })
+                .take(remaining)
+                .collect();
+            state.layer_rename_draft.push_str(&accepted);
+        } else {
+            self.append_selected_touch_text_box_text(text);
+        }
+    }
+
+    fn backspace_touch_keyboard_text(&mut self) {
+        if self.screens.touch.layer_rename_mode {
+            self.screens.touch.layer_rename_draft.pop();
+        } else {
+            self.backspace_selected_touch_text_box();
         }
     }
 
@@ -1118,6 +1166,27 @@ impl UiPresentationRuntime {
         }
         self.close_touch_editor();
         Some(layout)
+    }
+}
+
+/// Converts the keyboard action suffix to the character printed on the key.
+fn touch_keyboard_value(key: &str) -> &str {
+    match key {
+        "period" => ".",
+        "comma" => ",",
+        "exclamation" => "!",
+        "question" => "?",
+        "hyphen" => "-",
+        "underscore" => "_",
+        "plus" => "+",
+        "equals" => "=",
+        "colon" => ":",
+        "semicolon" => ";",
+        "leftparen" => "(",
+        "rightparen" => ")",
+        "leftbracket" => "[",
+        "rightbracket" => "]",
+        _ => key,
     }
 }
 
