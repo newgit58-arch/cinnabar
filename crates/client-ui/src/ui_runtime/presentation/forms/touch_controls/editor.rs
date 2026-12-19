@@ -466,6 +466,13 @@ impl UiPresentationRuntime {
                     }
                     return;
                 }
+                Some("hud.layer_mode") => {
+                    if self.screens.touch.saved.cycle_active_layer_mode() {
+                        Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                        self.update_selected_touch_event_label();
+                    }
+                    return;
+                }
                 Some("hud.layer_assign") => {
                     self.assign_selected_touch_control_to_layer();
                     return;
@@ -723,6 +730,9 @@ impl UiPresentationRuntime {
             .split(" [Next:")
             .next()
             .unwrap_or(&card.editor_label)
+            .split(" [Layer:")
+            .next()
+            .unwrap_or(&card.editor_label)
             .to_owned();
         let sequence = state
             .saved
@@ -747,10 +757,15 @@ impl UiPresentationRuntime {
                 state.saved.button_events(&id).len()
             )
         };
+        let layer = state
+            .saved
+            .assigned_layer(&id)
+            .map(|name| format!(" [Layer: {name} / {}]", state.saved.layer_mode(name).label()))
+            .unwrap_or_default();
         let label = if sequence.is_empty() {
-            format!("{base} [Next: {next}] [Selected: {selected}]")
+            format!("{base}{layer} [Next: {next}] [Selected: {selected}]")
         } else {
-            format!("{base} [Events: {sequence}] [Next: {next}] [Selected: {selected}]")
+            format!("{base}{layer} [Events: {sequence}] [Next: {next}] [Selected: {selected}]")
         };
         if let Some(editor) = &mut state.editor {
             editor.set_card_editor_label(&id, &label);
