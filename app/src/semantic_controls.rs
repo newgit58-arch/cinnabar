@@ -282,6 +282,7 @@ pub struct SemanticTouchTargets(
     Vec<u16>,
     Vec<PhysicalControl>,
     Vec<PhysicalControl>,
+    Vec<PhysicalControl>,
 );
 
 impl SemanticTouchTargets {
@@ -315,6 +316,34 @@ impl SemanticTouchTargets {
 
     pub(crate) fn take_pulses(&mut self) -> Vec<TouchContact> {
         std::mem::take(&mut self.1)
+    }
+
+    /// Replaces the keys held by currently touched controls with Key click events.
+    pub(crate) fn set_event_key_holds(
+        &mut self,
+        controls: impl IntoIterator<Item = PhysicalControl>,
+    ) {
+        self.5 = controls
+            .into_iter()
+            .filter(|control| {
+                matches!(
+                    control,
+                    PhysicalControl::KeyboardUsage(_) | PhysicalControl::MouseButton(_)
+                )
+            })
+            .collect();
+        self.5.sort_unstable();
+        self.5.dedup();
+    }
+
+    /// Clears transient touch samples while retaining the previous virtual key set for edge
+    /// detection by the next semantic-input translation.
+    pub(crate) fn clear_touch_frame(&mut self) {
+        self.0.clear();
+        self.1.clear();
+        self.2.clear();
+        self.4.clear();
+        self.5.clear();
     }
 
     /// Queues a one-frame keyboard or mouse pulse from a configured touch click event.
@@ -353,6 +382,7 @@ impl SemanticTouchTargets {
     ) {
         if self.3.is_empty()
             && self.4.is_empty()
+            && self.5.is_empty()
             && !buttons.iter().any(|button| {
                 contacts
                     .iter()
@@ -375,6 +405,9 @@ impl SemanticTouchTargets {
                 current.push(button.control);
             }
         }
+        current.extend(self.5.iter().copied());
+        current.sort_unstable();
+        current.dedup();
         let previous = std::mem::take(&mut self.3);
         let pulses = std::mem::take(&mut self.4);
         let mut frame = keyboard.take().unwrap_or_default();
@@ -537,6 +570,7 @@ impl SemanticTouchTargets {
         self.2.clear();
         self.3.clear();
         self.4.clear();
+        self.5.clear();
     }
 }
 
@@ -867,4 +901,33 @@ mod tests {
         assert_eq!(keyboard.mouse_edges.pressed, [1]);
         assert_eq!(keyboard.mouse_edges.released, [1]);
     }
+    #[test]
+    fn event_key_holds_keep_press_and_release_edges_across_touch_frames() {
+        let mut targets = SemanticTouchTargets::default();
+        let key = PhysicalControl::KeyboardUsage(0x1a);
+        let mut keyboard = None;
+        targets.set_event_key_holds([key]);
+        targets.apply_custom_button_inputs(&[], &[], &[], &mut keyboard);
+        let pressed = keyboard.take().unwrap();
+        assert_eq!(pressed.keys, [0x1a]);
+        assert_eq!(pressed.key_edges.pressed, [0x1a]);
+        assert!(pressed.key_edges.released.is_empty());
+
+        targets.clear_touch_frame();
+        targets.set_event_key_holds([key]);
+        targets.apply_custom_button_inputs(&[], &[], &[], &mut keyboard);
+        let held = keyboard.take().unwrap();
+        assert_eq!(held.keys, [0x1a]);
+        assert!(held.key_edges.pressed.is_empty());
+        assert!(held.key_edges.released.is_empty());
+
+        targets.clear_touch_frame();
+        targets.set_event_key_holds([]);
+        targets.apply_custom_button_inputs(&[], &[], &[], &mut keyboard);
+        let released = keyboard.take().unwrap();
+        assert!(released.keys.is_empty());
+        assert_eq!(released.key_edges.released, [0x1a]);
+    }
+
+
 }
