@@ -323,8 +323,7 @@ impl UiPresentationRuntime {
             data.set_global(
                 touch_layer_binding(layer),
                 Scalar::Bool(
-                    state.editor.is_some()
-                        || state.saved.layer_visible_in_mode(layer, state.mode),
+                    state.editor.is_some() || state.saved.layer_visible_in_mode(layer, state.mode),
                 ),
             );
         }
