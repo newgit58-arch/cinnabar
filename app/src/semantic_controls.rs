@@ -4,7 +4,8 @@ use std::{collections::HashMap, num::NonZeroU64};
 use bevy::prelude::{Res, ResMut, Resource};
 use semantic_input::{
     ActionSnapshot, BindingError, ControlSettings, DeviceFrame, InputContext,
-    KeyboardMouseFrame, PhysicalControl, ReleaseReason, RouterError, SemanticInputRouter, TouchContact,
+    KeyboardMouseFrame, PhysicalControl, ReleaseReason, RouterError, SemanticInputRouter,
+    TouchContact,
 };
 
 pub(crate) mod physical;
@@ -340,7 +341,10 @@ impl SemanticTouchTargets {
         presses: &[u16],
         keyboard: &mut Option<KeyboardMouseFrame>,
     ) {
-        let held_ids = contacts.iter().filter_map(|contact| contact.hit_id).collect::<Vec<_>>();
+        let held_ids = contacts
+            .iter()
+            .filter_map(|contact| contact.hit_id)
+            .collect::<Vec<_>>();
         let mut current = Vec::new();
         for button in buttons.iter().filter(|button| held_ids.contains(&button.hit_id)) {
             if !current.contains(&button.control) {
@@ -387,7 +391,10 @@ impl SemanticTouchTargets {
                 _ => {}
             }
         }
-        for button in buttons.iter().filter(|button| presses.contains(&button.hit_id)) {
+        for button in buttons
+            .iter()
+            .filter(|button| presses.contains(&button.hit_id))
+        {
             if held_ids.contains(&button.hit_id) || previous.contains(&button.control) {
                 continue;
             }
