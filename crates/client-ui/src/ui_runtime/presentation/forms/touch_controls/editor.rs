@@ -506,6 +506,27 @@ impl UiPresentationRuntime {
                     }
                     return;
                 }
+                Some("hud.layer_mouse") => {
+                    if self.screens.touch.saved.toggle_active_layer_hide_when_mouse() {
+                        Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                        self.update_selected_touch_event_label();
+                    }
+                    return;
+                }
+                Some("hud.layer_gamepad") => {
+                    if self.screens.touch.saved.toggle_active_layer_hide_when_gamepad() {
+                        Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                        self.update_selected_touch_event_label();
+                    }
+                    return;
+                }
+                Some("hud.layer_visibility") => {
+                    if self.screens.touch.saved.cycle_active_layer_visibility() {
+                        Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                        self.update_selected_touch_event_label();
+                    }
+                    return;
+                }
                 Some("hud.layer_rename") => {
                     let state = &mut self.screens.touch;
                     let Some(active) = state.saved.active_layer().map(str::to_owned) else {
@@ -811,9 +832,13 @@ impl UiPresentationRuntime {
             .saved
             .assigned_layer(&id)
             .map(|name| {
+                let condition = state.saved.layer_condition(name);
                 format!(
-                    " [Layer: {name} / {}]",
-                    state.saved.layer_mode(name).label()
+                    " [Layer: {name} / {} / {} / mouse hidden:{} / gamepad hidden:{}]",
+                    state.saved.layer_mode(name).label(),
+                    condition.visibility.label(),
+                    condition.hide_when_mouse,
+                    condition.hide_when_gamepad
                 )
             })
             .unwrap_or_default();
