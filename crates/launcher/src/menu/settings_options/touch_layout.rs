@@ -1,10 +1,10 @@
 //! Saved touch-control placements: positions as fractions of available safe-screen travel, plus
 //! optional uniform size multipliers.
 use super::SettingsOptions;
+use semantic_input::PhysicalControl;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ui::mod_touch::TOUCH_CONTROL_SCALE;
-use semantic_input::PhysicalControl;
 
 /// Fixed-point resolution of persisted normalized positions.
 const UNITS: f32 = 10_000.;
