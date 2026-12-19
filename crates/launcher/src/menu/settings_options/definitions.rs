@@ -298,74 +298,278 @@ const GRAPHICS: &[SettingChoice] = &[
 
 /// Physical keyboard and mouse controls available to player-created touch buttons. Index zero disables a slot.
 const CUSTOM_TOUCH_KEYS: &[SettingChoice] = &[
-    SettingChoice { name: "touch_button_key_radio_off", label: "Off" },
-    SettingChoice { name: "touch_button_key_radio_w", label: "W" },
-    SettingChoice { name: "touch_button_key_radio_a", label: "A" },
-    SettingChoice { name: "touch_button_key_radio_s", label: "S" },
-    SettingChoice { name: "touch_button_key_radio_d", label: "D" },
-    SettingChoice { name: "touch_button_key_radio_space", label: "Space" },
-    SettingChoice { name: "touch_button_key_radio_shift", label: "Left Shift" },
-    SettingChoice { name: "touch_button_key_radio_ctrl", label: "Left Control" },
-    SettingChoice { name: "touch_button_key_radio_alt", label: "Left Alt" },
-    SettingChoice { name: "touch_button_key_radio_q", label: "Q" },
-    SettingChoice { name: "touch_button_key_radio_e", label: "E" },
-    SettingChoice { name: "touch_button_key_radio_f", label: "F" },
-    SettingChoice { name: "touch_button_key_radio_r", label: "R" },
-    SettingChoice { name: "touch_button_key_radio_t", label: "T" },
-    SettingChoice { name: "touch_button_key_radio_g", label: "G" },
-    SettingChoice { name: "touch_button_key_radio_c", label: "C" },
-    SettingChoice { name: "touch_button_key_radio_x", label: "X" },
-    SettingChoice { name: "touch_button_key_radio_z", label: "Z" },
-    SettingChoice { name: "touch_button_key_radio_v", label: "V" },
-    SettingChoice { name: "touch_button_key_radio_b", label: "B" },
-    SettingChoice { name: "touch_button_key_radio_1", label: "1" },
-    SettingChoice { name: "touch_button_key_radio_2", label: "2" },
-    SettingChoice { name: "touch_button_key_radio_3", label: "3" },
-    SettingChoice { name: "touch_button_key_radio_4", label: "4" },
-    SettingChoice { name: "touch_button_key_radio_5", label: "5" },
-    SettingChoice { name: "touch_button_key_radio_6", label: "6" },
-    SettingChoice { name: "touch_button_key_radio_7", label: "7" },
-    SettingChoice { name: "touch_button_key_radio_8", label: "8" },
-    SettingChoice { name: "touch_button_key_radio_9", label: "9" },
-    SettingChoice { name: "touch_button_key_radio_0", label: "0" },
-    SettingChoice { name: "touch_button_key_radio_enter", label: "Enter" },
-    SettingChoice { name: "touch_button_key_radio_tab", label: "Tab" },
-    SettingChoice { name: "touch_button_key_radio_escape", label: "Escape" },
-    SettingChoice { name: "touch_button_key_radio_mouse_left", label: "Mouse Left" },
-    SettingChoice { name: "touch_button_key_radio_mouse_right", label: "Mouse Right" },
-    SettingChoice { name: "touch_button_key_radio_mouse_middle", label: "Mouse Middle" },
-    SettingChoice { name: "touch_button_key_radio_mouse_4", label: "Mouse 4" },
-    SettingChoice { name: "touch_button_key_radio_mouse_5", label: "Mouse 5" },
-    SettingChoice { name: "touch_button_key_radio_f1", label: "F1" },
-    SettingChoice { name: "touch_button_key_radio_f2", label: "F2" },
-    SettingChoice { name: "touch_button_key_radio_f3", label: "F3" },
-    SettingChoice { name: "touch_button_key_radio_f4", label: "F4" },
-    SettingChoice { name: "touch_button_key_radio_f5", label: "F5" },
-    SettingChoice { name: "touch_button_key_radio_f6", label: "F6" },
-    SettingChoice { name: "touch_button_key_radio_f7", label: "F7" },
-    SettingChoice { name: "touch_button_key_radio_f8", label: "F8" },
-    SettingChoice { name: "touch_button_key_radio_f9", label: "F9" },
-    SettingChoice { name: "touch_button_key_radio_f10", label: "F10" },
-    SettingChoice { name: "touch_button_key_radio_f11", label: "F11" },
-    SettingChoice { name: "touch_button_key_radio_f12", label: "F12" },
-    SettingChoice { name: "touch_button_key_radio_backspace", label: "Backspace" },
-    SettingChoice { name: "touch_button_key_radio_i", label: "I" },
-    SettingChoice { name: "touch_button_key_radio_o", label: "O" },
-    SettingChoice { name: "touch_button_key_radio_p", label: "P" },
-    SettingChoice { name: "touch_button_key_radio_h", label: "H" },
-    SettingChoice { name: "touch_button_key_radio_y", label: "Y" },
-    SettingChoice { name: "touch_button_key_radio_u", label: "U" },
-    SettingChoice { name: "touch_button_key_radio_j", label: "J" },
-    SettingChoice { name: "touch_button_key_radio_k", label: "K" },
-    SettingChoice { name: "touch_button_key_radio_l", label: "L" },
-    SettingChoice { name: "touch_button_key_radio_m", label: "M" },
-    SettingChoice { name: "touch_button_key_radio_n", label: "N" },
-    SettingChoice { name: "touch_button_key_radio_up", label: "Arrow Up" },
-    SettingChoice { name: "touch_button_key_radio_down", label: "Arrow Down" },
-    SettingChoice { name: "touch_button_key_radio_left", label: "Arrow Left" },
-    SettingChoice { name: "touch_button_key_radio_right", label: "Arrow Right" },
-    SettingChoice { name: "touch_button_key_radio_caps_lock", label: "Caps Lock" },
-    SettingChoice { name: "touch_button_key_radio_super", label: "Left Super" },
+    SettingChoice {
+        name: "touch_button_key_radio_off",
+        label: "Off",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_w",
+        label: "W",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_a",
+        label: "A",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_s",
+        label: "S",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_d",
+        label: "D",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_space",
+        label: "Space",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_shift",
+        label: "Left Shift",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_ctrl",
+        label: "Left Control",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_alt",
+        label: "Left Alt",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_q",
+        label: "Q",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_e",
+        label: "E",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f",
+        label: "F",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_r",
+        label: "R",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_t",
+        label: "T",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_g",
+        label: "G",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_c",
+        label: "C",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_x",
+        label: "X",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_z",
+        label: "Z",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_v",
+        label: "V",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_b",
+        label: "B",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_1",
+        label: "1",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_2",
+        label: "2",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_3",
+        label: "3",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_4",
+        label: "4",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_5",
+        label: "5",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_6",
+        label: "6",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_7",
+        label: "7",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_8",
+        label: "8",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_9",
+        label: "9",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_0",
+        label: "0",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_enter",
+        label: "Enter",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_tab",
+        label: "Tab",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_escape",
+        label: "Escape",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_mouse_left",
+        label: "Mouse Left",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_mouse_right",
+        label: "Mouse Right",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_mouse_middle",
+        label: "Mouse Middle",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_mouse_4",
+        label: "Mouse 4",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_mouse_5",
+        label: "Mouse 5",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f1",
+        label: "F1",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f2",
+        label: "F2",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f3",
+        label: "F3",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f4",
+        label: "F4",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f5",
+        label: "F5",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f6",
+        label: "F6",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f7",
+        label: "F7",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f8",
+        label: "F8",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f9",
+        label: "F9",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f10",
+        label: "F10",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f11",
+        label: "F11",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_f12",
+        label: "F12",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_backspace",
+        label: "Backspace",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_i",
+        label: "I",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_o",
+        label: "O",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_p",
+        label: "P",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_h",
+        label: "H",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_y",
+        label: "Y",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_u",
+        label: "U",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_j",
+        label: "J",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_k",
+        label: "K",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_l",
+        label: "L",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_m",
+        label: "M",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_n",
+        label: "N",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_up",
+        label: "Arrow Up",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_down",
+        label: "Arrow Down",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_left",
+        label: "Arrow Left",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_right",
+        label: "Arrow Right",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_caps_lock",
+        label: "Caps Lock",
+    },
+    SettingChoice {
+        name: "touch_button_key_radio_super",
+        label: "Left Super",
+    },
 ];
 
 macro_rules! notification_choices {
