@@ -340,6 +340,16 @@ impl SemanticTouchTargets {
         presses: &[u16],
         keyboard: &mut Option<KeyboardMouseFrame>,
     ) {
+        if self.3.is_empty()
+            && !buttons.iter().any(|button| {
+                contacts
+                    .iter()
+                    .any(|contact| contact.hit_id == Some(button.hit_id))
+                    || presses.contains(&button.hit_id)
+            })
+        {
+            return;
+        }
         let held_ids = contacts
             .iter()
             .filter_map(|contact| contact.hit_id)
