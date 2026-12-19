@@ -24,7 +24,7 @@ fn button(action: &str, size: [f64; 2], offset: [f64; 2], controls: Vec<Value>) 
         "button_mappings":[{"from_button_id":"button.menu_select","to_button_id":action,"mapping_type":"pressed"}]})
 }
 
-const TEXT_KEYBOARD_ROWS: [&[(&str, &str)]; 4] = [
+const TEXT_KEYBOARD_ROWS: [&[(&str, &str)]; 5] = [
     &[
         ("text_key_Q", "Q"),
         ("text_key_W", "W"),
