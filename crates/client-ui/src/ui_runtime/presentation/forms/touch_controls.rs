@@ -460,11 +460,17 @@ impl UiPresentationRuntime {
             set_dpad_bindings(&mut data, &state.contacts);
         }
         data.set_global("#touch_editor_open", Scalar::Bool(state.editor.is_some()));
+        data.set_global(
+            "#touch_preview_label",
+            Scalar::Text(self.touch_layer_preview_label()),
+        );
+        let preview_active =
+            state.preview_operation.is_some() || state.preview_game_state.is_some();
         for layer in state.saved.layers().keys() {
             data.set_global(
                 touch_layer_binding(layer),
                 Scalar::Bool(
-                    state.editor.is_some()
+                    (state.editor.is_some() && !preview_active)
                         || (state.saved.layer_visible_in_mode(layer, state.mode)
                             && state.saved.layer_visible_in_state(
                                 layer,
