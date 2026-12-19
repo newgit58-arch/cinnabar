@@ -664,7 +664,6 @@ fn touch_editor_can_change_authored_text_widget_font_and_background() {
     );
 }
 
-
 #[test]
 fn authored_text_widgets_accept_keyboard_text_edits_when_edit_mode_is_enabled() {
     let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
