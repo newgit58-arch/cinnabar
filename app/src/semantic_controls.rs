@@ -364,7 +364,10 @@ impl SemanticTouchTargets {
                     if !frame.keys.contains(&code) {
                         frame.keys.push(code);
                     }
-                    if !previous.contains(control) && !physical_keys.contains(&code) {
+                    if !previous.contains(control)
+                        && !physical_keys.contains(&code)
+                        && !frame.key_edges.released.contains(&code)
+                    {
                         frame.key_edges.pressed.push(code);
                     }
                 }
@@ -372,7 +375,10 @@ impl SemanticTouchTargets {
                     if !frame.mouse_buttons.contains(&code) {
                         frame.mouse_buttons.push(code);
                     }
-                    if !previous.contains(control) && !physical_mouse.contains(&code) {
+                    if !previous.contains(control)
+                        && !physical_mouse.contains(&code)
+                        && !frame.mouse_edges.released.contains(&code)
+                    {
                         frame.mouse_edges.pressed.push(code);
                     }
                 }
@@ -637,7 +643,7 @@ mod tests {
         targets.apply_custom_button_inputs(&[button], &[contact], &[], &mut keyboard);
         let merged = keyboard.as_ref().unwrap();
         assert_eq!(merged.keys, vec![0x2c]);
-        assert_eq!(merged.key_edges.pressed, vec![0x2c]);
+        assert!(merged.key_edges.pressed.is_empty());
         assert!(merged.key_edges.released.is_empty());
     }
 
