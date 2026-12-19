@@ -451,7 +451,6 @@ fn touch_controls_opacity_scales_rendered_node_alpha() {
     }
 }
 
-
 #[test]
 fn hidden_control_layers_remove_their_controls_from_gameplay_hit_regions() {
     let mut presentation = crate::test_support::mini_engine_presentation();
@@ -460,12 +459,20 @@ fn hidden_control_layers_remove_their_controls_from_gameplay_hit_regions() {
     presentation.enable_touch_controls(true);
     presentation.set_touch_control_mode(TouchControlMode::Crosshair);
     assert!(presentation.screens.touch.saved.create_layer("Movement"));
-    assert!(presentation.screens.touch.saved.assign_to_active_layer("jump"));
-    assert!(presentation
-        .screens
-        .touch
-        .saved
-        .toggle_active_layer_visibility());
+    assert!(
+        presentation
+            .screens
+            .touch
+            .saved
+            .assign_to_active_layer("jump")
+    );
+    assert!(
+        presentation
+            .screens
+            .touch
+            .saved
+            .toggle_active_layer_visibility()
+    );
     paint_touch(&mut presentation, &runtime, size);
     assert!(
         !presentation
@@ -478,11 +485,13 @@ fn hidden_control_layers_remove_their_controls_from_gameplay_hit_regions() {
             .iter()
             .any(|hit| control_id(hit.pressed.as_deref()) == Some(touch::JUMP))
     );
-    assert!(presentation
-        .screens
-        .touch
-        .saved
-        .toggle_active_layer_visibility());
+    assert!(
+        presentation
+            .screens
+            .touch
+            .saved
+            .toggle_active_layer_visibility()
+    );
     paint_touch(&mut presentation, &runtime, size);
     assert!(
         presentation
