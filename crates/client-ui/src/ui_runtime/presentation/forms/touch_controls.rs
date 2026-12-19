@@ -1001,4 +1001,43 @@ mod tests {
         controls.begin_frame();
         assert!(controls.frame.is_none() && controls.hud.is_none());
     }
+    #[test]
+    fn joystick_appearance_updates_frame_color_alpha_and_knob_geometry() {
+        use launcher::menu::settings_options::touch_layout::{
+            TouchJoystickShape, TouchJoystickStyle,
+        };
+        let style = TouchJoystickStyle {
+            background_color: [20, 30, 40, 255],
+            knob_color: [120, 210, 255, 255],
+            alpha: 75,
+            knob_size: 65,
+            background_shape: TouchJoystickShape::Square,
+            knob_shape: TouchJoystickShape::Round,
+        };
+        let mut layout = serde_json::json!({
+            "screen": {
+                "controls": [{
+                    "joystick": {
+                        "controls": [
+                            {"frame": {}},
+                            {"knob": {"size": ["50%", "50%"], "controls": [{"art": {}}]}}
+                        ]
+                    }
+                }]
+            }
+        });
+        apply_joystick_style(&mut layout, style);
+        let controls = layout["screen"]["controls"][0]["joystick"]["controls"]
+            .as_array()
+            .unwrap();
+        assert_eq!(controls[0]["frame"]["texture"], "textures/ui/White");
+        assert_eq!(controls[0]["frame"]["alpha"], 0.75);
+        assert_eq!(controls[1]["knob"]["size"], serde_json::json!(["65%", "65%"]));
+        assert_eq!(
+            controls[1]["knob"]["controls"][0]["art"]["texture"],
+            "textures/ui/joystick_knob"
+        );
+    }
+
+
 }
