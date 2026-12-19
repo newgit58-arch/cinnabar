@@ -411,15 +411,16 @@ impl SettingsOptions {
         // gameplay binding for that control, so remapping the physical key also remaps the
         // on-screen button without inventing a second action implementation.
         for button in self.custom_touch_buttons() {
-            let targets: Vec<_> = bindings
-                .iter()
-                .filter(|binding| {
-                    binding.context == InputContext::Gameplay
-                        && binding.chord.control == button.control
-                        && binding.chord.modifiers == Default::default()
-                })
-                .map(|binding| binding.action)
-                .collect();
+            let mut targets = Vec::new();
+            for binding in &bindings {
+                if binding.context == InputContext::Gameplay
+                    && binding.chord.control == button.control
+                    && binding.chord.modifiers == Default::default()
+                    && !targets.contains(&binding.action)
+                {
+                    targets.push(binding.action);
+                }
+            }
             for action in targets {
                 bindings.push(ActionBinding {
                     action,
@@ -874,7 +875,7 @@ mod custom_touch_button_tests {
     use crate::menu::settings_options::SettingId;
 
     #[test]
-    fn configured_touch_buttons_bind_to_the_selected_gameplay_action() {
+    fn configured_touch_buttons_alias_the_selected_physical_controls() {
         let mut options = super::super::SettingsOptions::default();
         assert!(options.set(SettingId::TouchButton1Key.index(), 33));
         assert!(options.set(SettingId::TouchButton2Key.index(), 5));
