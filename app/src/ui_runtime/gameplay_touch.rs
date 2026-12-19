@@ -1066,6 +1066,9 @@ mod touch_scroll_tests {
                 && event.x == 0.0
                 && event.phase == TouchPhase::Moved
         }));
-        assert_eq!(events.iter().map(|event| event.y).collect::<Vec<_>>(), [1.0, -1.0]);
+        assert_eq!(
+            events.iter().map(|event| event.y).collect::<Vec<_>>(),
+            [1.0, -1.0]
+        );
     }
 }
