@@ -339,7 +339,6 @@ pub(crate) fn drive_gameplay_touch_targets(
     };
     let (Some((window_entity, window)), Some(mut player)) = (gameplay, player) else {
         state.clear();
-        key_event_contacts.clear();
         world_touches.forget();
         presentation.set_touch_contacts(Vec::new());
         presentation.close_touch_utilities();
@@ -549,7 +548,7 @@ pub(crate) fn drive_gameplay_touch_targets(
                                 write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
                             }
                             "launcher.event.scroll_down" | "scroll_down"
-                                if !launcher_scroll_contacts.contains(&hit_id) =>
+                                if !held_scroll_contacts.contains(&hit_id) =>
                             {
                                 write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
                             }
@@ -580,7 +579,7 @@ pub(crate) fn drive_gameplay_touch_targets(
                                 presentation.toggle_touch_active_layer_visibility();
                             }
                             _ if event_value.starts_with("GLFW_MOUSE_")
-                                && !previous_key_event_contacts.contains(&hit_id) =>
+                                && !held_key_button_ids.contains(&hit_id) =>
                             {
                                 if let Some(control) = parse_touch_event_key(&event_value) {
                                     targets.queue_key_pulse(control);
@@ -625,8 +624,6 @@ pub(crate) fn drive_gameplay_touch_targets(
             touches.clear_just_pressed(id);
         }
         state.clear();
-        key_event_contacts.clear();
-        launcher_scroll_contacts.clear();
         world_touches.forget();
         presentation.set_touch_contacts(Vec::new());
         targets.release_all();
