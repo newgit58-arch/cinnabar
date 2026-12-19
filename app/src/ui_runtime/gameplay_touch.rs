@@ -143,7 +143,7 @@ fn apply_joystick_settings(sample: &mut TouchContact, deadzone: f32, sensitivity
         sample.delta = [0.0; 2];
         return;
     }
-    let output = ((magnitude - deadzone) / (1.0 - deadzone)) * sensitivity;
+    let output = (((magnitude - deadzone) / (1.0 - deadzone)) * sensitivity).min(1.0);
     let scale = output / magnitude;
     sample.delta[0] *= scale;
     sample.delta[1] *= scale;

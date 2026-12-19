@@ -494,16 +494,10 @@ fn dpad_region(
 /// The authored layout plus presented mod buttons, all placeable, and the editor captions.
 /// Stable JSON-UI global for one authored control layer.
 fn touch_layer_binding(layer: &str) -> String {
-    let key: String = layer
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c.to_ascii_lowercase()
-            } else {
-                '_'
-            }
-        })
-        .collect();
+    let key = layer
+        .bytes()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     format!("#touch_layer_{key}_visible")
 }
 
