@@ -35,12 +35,12 @@ pub(super) fn append_nodes(
     for button in buttons.iter().take(MAX_CUSTOM_TOUCH_BUTTONS) {
         // Each new button is placed to the left of the previous one; the layout editor can
         // subsequently move and resize every slot independently.
-        let offset = [90.0 + button.slot as f32 * 38.0, 72.0];
+        let offset = [-68.0 + button.slot as f32 * 38.0, 64.0];
         controls.push(serde_json::json!({
             format!("{}@cinnabar_touch.mod_button", layout_name(button.slot)): {
-                "anchor_from": "bottom_right",
-                "anchor_to": "bottom_right",
-                "offset": [-offset[0], -offset[1]],
+                "anchor_from": "top_middle",
+                "anchor_to": "top_middle",
+                "offset": offset,
                 "size": [34.0, 34.0],
                 "$control": format!("cinnabar.touch.{}", layout_name(button.slot)),
                 "$label_binding": label_binding(button.slot),
