@@ -392,6 +392,9 @@ pub(super) fn catalog(
                 ("text_bg", "Text BG"),
                 ("text_mode", "Edit Text"),
                 ("text_color", "Text Color"),
+                ("button_font_down", "Button Font -"),
+                ("button_font_up", "Button Font +"),
+                ("button_color", "Button Colors"),
                 ("grid", "#grid_label"),
                 ("snap", "#snap_label"),
             ]
