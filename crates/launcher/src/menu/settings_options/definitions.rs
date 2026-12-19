@@ -296,7 +296,7 @@ const GRAPHICS: &[SettingChoice] = &[
     },
 ];
 
-/// Actions available to player-created virtual touch buttons. Index zero disables a slot.
+/// Physical keyboard and mouse controls available to player-created touch buttons. Index zero disables a slot.
 const CUSTOM_TOUCH_KEYS: &[SettingChoice] = &[
     SettingChoice { name: "touch_button_key_radio_off", label: "Off" },
     SettingChoice { name: "touch_button_key_radio_w", label: "W" },
