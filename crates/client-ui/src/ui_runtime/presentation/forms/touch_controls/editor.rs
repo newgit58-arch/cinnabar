@@ -871,7 +871,7 @@ impl UiPresentationRuntime {
         else {
             return;
         };
-        if id.starts_with("textbox_") || matches!(id.as_str(), "look" | "joystick" | "dpad") {
+        if !(id.starts_with("custom_") || ui::mod_touch::is_placement_name(&id)) {
             return;
         }
         let fallback = if let Some(slot) = id.strip_prefix("custom_").and_then(|slot| slot.parse::<usize>().ok()) {
@@ -1027,7 +1027,7 @@ impl UiPresentationRuntime {
         else {
             return;
         };
-        if id.starts_with("textbox_") || matches!(id.as_str(), "look" | "joystick" | "dpad") {
+        if !(id.starts_with("custom_") || ui::mod_touch::is_placement_name(&id)) {
             return;
         }
         let mut style = state.saved.button_style(&id);
