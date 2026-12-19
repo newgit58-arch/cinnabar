@@ -696,18 +696,19 @@ fn authored_text_widgets_accept_keyboard_text_edits_when_edit_mode_is_enabled() 
     presentation.touch_editor_pointer(at, false, false);
     click_action(&mut presentation, "hud.text_mode");
     paint(&mut presentation, &runtime, [1280, 720]);
-    click_action(&mut presentation, "hud.text_row_next");
-    paint(&mut presentation, &runtime, [1280, 720]);
-    click_action(&mut presentation, "hud.text_key_A");
-    click_action(&mut presentation, "hud.text_key_S");
+    for _ in 0..4 {
+        click_action(&mut presentation, "hud.text_row_next");
+        paint(&mut presentation, &runtime, [1280, 720]);
+    }
+    click_action(&mut presentation, "hud.text_key_exclamation");
     assert_eq!(
         presentation.screens.touch.saved.text_boxes()[&id].label,
-        "TextAS"
+        "Text!"
     );
     click_action(&mut presentation, "hud.text_backspace");
     assert_eq!(
         presentation.screens.touch.saved.text_boxes()[&id].label,
-        "TextA"
+        "Text"
     );
 #[test]
 fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
