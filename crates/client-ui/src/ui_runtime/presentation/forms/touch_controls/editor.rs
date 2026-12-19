@@ -529,6 +529,18 @@ impl UiPresentationRuntime {
                     }
                     return;
                 }
+                Some("hud.preview_device") => {
+                    self.cycle_touch_layer_preview_device();
+                    return;
+                }
+                Some("hud.preview_scene") => {
+                    self.cycle_touch_layer_preview_scene();
+                    return;
+                }
+                Some("hud.preview_reset") => {
+                    self.reset_touch_layer_preview();
+                    return;
+                }
                 Some("hud.layer_mouse") => {
                     if self
                         .screens
