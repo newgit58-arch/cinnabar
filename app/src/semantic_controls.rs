@@ -341,12 +341,12 @@ impl SemanticTouchTargets {
         keyboard: &mut Option<KeyboardMouseFrame>,
     ) {
         let held_ids = contacts.iter().filter_map(|contact| contact.hit_id).collect::<Vec<_>>();
-        let mut current = buttons
-            .iter()
-            .filter(|button| held_ids.contains(&button.hit_id))
-            .map(|button| button.control)
-            .collect::<Vec<_>>();
-        current.dedup_by(|left, right| left == right);
+        let mut current = Vec::new();
+        for button in buttons.iter().filter(|button| held_ids.contains(&button.hit_id)) {
+            if !current.contains(&button.control) {
+                current.push(button.control);
+            }
+        }
         let previous = std::mem::take(&mut self.3);
         let mut frame = keyboard.take().unwrap_or_default();
         let physical_keys = frame.keys.clone();
@@ -452,6 +452,7 @@ impl SemanticTouchTargets {
         self.0.clear();
         self.1.clear();
         self.2.clear();
+        self.3.clear();
     }
 }
 
@@ -515,8 +516,62 @@ mod settings_tests;
 
 #[cfg(test)]
 mod tests {
-    use super::SemanticInputRuntime;
-    use semantic_input::{Action, ControllerFrame, DeviceFrame, InputMode, ReleaseReason};
+    use super::{SemanticInputRuntime, SemanticTouchTargets};
+    use semantic_input::{
+        Action, ControllerFrame, DeviceFrame, InputMode, PhysicalControl, ReleaseReason,
+        TouchContact, touch,
+    };
+    use launcher::menu::settings_options::touch_layout::CustomTouchButton;
+
+    #[test]
+    fn custom_touch_button_emits_keyboard_hold_and_release_edges() {
+        let button = CustomTouchButton {
+            slot: 0,
+            hit_id: touch::custom_button(0).unwrap(),
+            control: PhysicalControl::KeyboardUsage(0x2c),
+            label: "Space",
+        };
+        let contact = TouchContact {
+            contact_id: 42,
+            activity_sequence: 1,
+            position: [0.5, 0.5],
+            delta: [0.0, 0.0],
+            hit_id: Some(button.hit_id),
+        };
+        let mut targets = SemanticTouchTargets::default();
+        let mut keyboard = None;
+
+        targets.apply_custom_button_inputs(&[button], &[contact], &[], &mut keyboard);
+        let held = keyboard.as_ref().unwrap();
+        assert_eq!(held.keys, vec![0x2c]);
+        assert_eq!(held.key_edges.pressed, vec![0x2c]);
+        assert!(held.key_edges.released.is_empty());
+
+        keyboard = None;
+        targets.apply_custom_button_inputs(&[button], &[], &[], &mut keyboard);
+        let released = keyboard.as_ref().unwrap();
+        assert!(released.keys.is_empty());
+        assert!(released.key_edges.pressed.is_empty());
+        assert_eq!(released.key_edges.released, vec![0x2c]);
+    }
+
+    #[test]
+    fn custom_touch_tap_emits_a_complete_mouse_click() {
+        let button = CustomTouchButton {
+            slot: 0,
+            hit_id: touch::custom_button(0).unwrap(),
+            control: PhysicalControl::MouseButton(1),
+            label: "Mouse Left",
+        };
+        let mut targets = SemanticTouchTargets::default();
+        let mut keyboard = None;
+
+        targets.apply_custom_button_inputs(&[button], &[], &[button.hit_id], &mut keyboard);
+        let click = keyboard.as_ref().unwrap();
+        assert_eq!(click.mouse_edges.pressed, vec![1]);
+        assert_eq!(click.mouse_edges.released, vec![1]);
+        assert!(click.mouse_buttons.is_empty());
+    }
 
     #[test]
     fn review_equal_nonzero_mouse_deltas_are_new_activity_each_frame() {
