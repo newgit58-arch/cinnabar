@@ -438,6 +438,10 @@ impl UiPresentationRuntime {
                     self.assign_selected_touch_control_to_layer();
                     return;
                 }
+                Some("hud.layer_unassign") => {
+                    self.unassign_selected_touch_control_from_layer();
+                    return;
+                }
                 Some("hud.layer_delete") => {
                     if self.screens.touch.saved.delete_active_layer() {
                         Self::invalidate_touch_layout_editor(&mut self.screens.touch);
@@ -555,6 +559,21 @@ impl UiPresentationRuntime {
             .and_then(|active| names.iter().position(|name| name == active))
             .map_or(0, |index| (index + 1) % names.len());
         if state.saved.select_layer(&names[next]) {
+            Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    fn unassign_selected_touch_control_from_layer(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        if state.saved.unassign_control_from_layer(&id) {
             Self::invalidate_touch_layout_editor(state);
         }
     }

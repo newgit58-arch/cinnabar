@@ -507,6 +507,15 @@ impl TouchLayout {
         true
     }
 
+    /// Returns one control to the always-visible base layer.
+    pub fn unassign_control_from_layer(&mut self, control: &str) -> bool {
+        if self.assignments.remove(control).is_none() {
+            return false;
+        }
+        self.sync_active_profile();
+        true
+    }
+
     /// Deletes the active layer and returns its controls to the always-visible base layer.
     pub fn delete_active_layer(&mut self) -> bool {
         let Some(active) = self.active_layer.take() else {
@@ -926,6 +935,9 @@ mod tests {
         assert!(layout.create_layer("Vehicle"));
         assert!(layout.assign_to_active_layer("jump"));
         assert_eq!(layout.assigned_layer("jump"), Some("Vehicle"));
+        assert!(layout.unassign_control_from_layer("jump"));
+        assert_eq!(layout.assigned_layer("jump"), None);
+        assert!(layout.assign_to_active_layer("jump"));
         assert!(layout.create_profile("Driving"));
         assert!(layout.toggle_active_layer_visibility());
         assert_eq!(layout.layers()["Vehicle"], false);
