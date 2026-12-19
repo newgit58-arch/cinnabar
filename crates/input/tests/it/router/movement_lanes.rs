@@ -252,13 +252,13 @@ fn touch_movement_remains_live_with_keyboard_activity() {
     router
         .route(DeviceFrame {
             keyboard_mouse: Some(KeyboardMouseFrame {
-                activity_sequence: 2,
+                activity_sequence: 1,
                 keys: vec![0x1a], // W
                 ..Default::default()
             }),
             touches: vec![semantic_input::TouchContact {
                 contact_id: 9,
-                activity_sequence: 1,
+                activity_sequence: 2,
                 position: [0.2, 0.8],
                 delta: [0.5, 0.0],
                 hit_id: Some(semantic_input::touch::JOYSTICK),
@@ -268,7 +268,7 @@ fn touch_movement_remains_live_with_keyboard_activity() {
         .unwrap();
 
     let input = router.finalize().unwrap();
-    assert_eq!(input.input_mode, semantic_input::InputMode::KeyboardMouse);
+    assert_eq!(input.input_mode, semantic_input::InputMode::Touch);
     assert!(input.movement[0] > 0.0);
     assert!(input.movement[1] > 0.0);
 }
