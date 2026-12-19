@@ -960,6 +960,7 @@ mod tests {
         layout.adjust_joystick_sensitivity(10);
         assert_eq!(layout.joystick_settings(), (0.5, 1.5));
         assert!(layout.create_profile("Precision"));
+        assert!(layout.create_profile("Normal"));
         layout.adjust_joystick_deadzone(-20);
         layout.adjust_joystick_sensitivity(-30);
         assert_eq!(layout.joystick_settings(), (0.0, 0.25));
