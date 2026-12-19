@@ -47,6 +47,11 @@ pub fn custom_touch_action(value: i32) -> Option<(Action, &'static str)> {
         19 => (Action::PlayerList, "Player List"),
         20 => (Action::Freelook, "Freelook"),
         21 => (Action::PickItem, "Pick Block"),
+        22 => (Action::MoveForward, "Move Forward"),
+        23 => (Action::MoveBackward, "Move Backward"),
+        24 => (Action::MoveLeft, "Move Left"),
+        25 => (Action::MoveRight, "Move Right"),
+        26 => (Action::InteractWithToast, "Open Notification"),
         _ => return None,
     })
 }
