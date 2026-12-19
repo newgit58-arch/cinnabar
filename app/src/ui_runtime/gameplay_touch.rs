@@ -14,7 +14,9 @@ use bevy::{
     prelude::{Local, Query, Real, Res, ResMut, Time, With},
     window::{PrimaryWindow, Window},
 };
-use semantic_input::{TouchContact, TouchControlRegion, TouchControlState, touch};
+use semantic_input::{
+    KEYBOARD_USAGES, PhysicalControl, TouchContact, TouchControlRegion, TouchControlState, touch,
+};
 
 use crate::{camera::freeform_pick::FreeformPickPoint, semantic_controls::SemanticTouchTargets};
 use client_shell::{
@@ -28,6 +30,38 @@ use world_gestures::{WorldTarget, WorldTouches};
 /// Look strength per viewport fraction dragged, wider across for a landscape screen.
 /// Provisional until measured against the native touch look curve.
 const LOOK_GAIN: [f32; 2] = [4.0, 2.0];
+
+/// Resolves Zalith-style GLFW/HID key names to the shared physical input identity.
+fn parse_touch_event_key(name: &str) -> Option<PhysicalControl> {
+    let lower = name.trim().to_ascii_lowercase();
+    let mouse_name = lower
+        .strip_prefix("mouse.")
+        .or_else(|| lower.strip_prefix("mouse_"))
+        .unwrap_or(&lower);
+    let mouse_name = mouse_name.replace(['_', '-', ' '], "");
+    let mouse = match mouse_name.as_str() {
+        "left" | "leftmouse" | "button1" | "mouse1" => Some(1),
+        "right" | "rightmouse" | "button2" | "mouse2" => Some(2),
+        "middle" | "middlemouse" | "button3" | "mouse3" => Some(3),
+        "button4" | "mouse4" => Some(4),
+        "button5" | "mouse5" => Some(5),
+        _ => None,
+    };
+    if let Some(button) = mouse {
+        return Some(PhysicalControl::MouseButton(button));
+    }
+    let key = lower
+        .strip_prefix("glfw_key_")
+        .or_else(|| lower.strip_prefix("key.keyboard."))
+        .unwrap_or(&lower)
+        .replace(['_', '-', ' '], "");
+    KEYBOARD_USAGES.iter().find_map(|(candidate, usage)| {
+        let debug = format!("{candidate:?}").to_ascii_lowercase();
+        let short = debug.strip_prefix("key").unwrap_or(&debug);
+        (key == debug || key == short || key == format!("keykeyboard{short}"))
+            .then_some(PhysicalControl::KeyboardUsage(*usage))
+    })
+}
 
 /// One frame of touch events applied to the captured fingers.
 #[derive(Debug, Default, PartialEq)]
@@ -247,8 +281,10 @@ pub(crate) fn drive_gameplay_touch_targets(
     mut mod_button_epoch: Local<u64>,
     world: Option<Res<crate::runtime::world::ClientWorld>>,
     mut world_touches: WorldTouchContext,
+    time: Res<Time<Real>>,
 ) {
     targets.release_all();
+    let now_millis = u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX);
     // Every event is consumed each frame, so none replays once gameplay regains input.
     let events: Vec<_> = touch_input
         .as_deref()
@@ -363,7 +399,12 @@ pub(crate) fn drive_gameplay_touch_targets(
     let mut terminal_event = false;
     if !mod_buttons_covered {
         for (_, hit_id) in completed_taps {
-            for event in presentation.touch_button_events(hit_id) {
+            for (event_index, event) in presentation
+                .touch_button_events(hit_id)
+                .into_iter()
+                .enumerate()
+            {
+                let event_value = presentation.touch_button_event_value(hit_id, event_index);
                 match event {
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities => {
                         presentation.toggle_touch_utilities();
@@ -398,6 +439,65 @@ pub(crate) fn drive_gameplay_touch_targets(
                     }
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::ScrollDown => {
                         write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key => {
+                        if let Some(control) = parse_touch_event_key(&event_value) {
+                            targets.queue_key_pulse(control);
+                        }
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::LauncherEvent => {
+                        match event_value.as_str() {
+                            "toggle_utilities" => presentation.toggle_touch_utilities(),
+                            "toggle_debug_overlay" => {
+                                presentation.request_touch_debug_toggle();
+                                presentation.close_touch_utilities();
+                            }
+                            "toggle_player_list" => {
+                                ui.toggle_touch_player_list();
+                                presentation.close_touch_utilities();
+                            }
+                            "open_emotes" => {
+                                ui.emotes_mut().open();
+                                presentation.close_touch_utilities();
+                            }
+                            "open_chat" | "switch_ime" => {
+                                ui.open_chat(&mut player);
+                                terminal_event = true;
+                            }
+                            "open_pause" | "switch_menu" => {
+                                if let Some(menu) = menu.as_mut() {
+                                    menu.open_pause();
+                                }
+                                terminal_event = true;
+                            }
+                            "toggle_active_layer_visibility" => {
+                                presentation.toggle_touch_active_layer_visibility();
+                            }
+                            "scroll_up" => {
+                                write_touch_scroll(wheel_events.as_deref_mut(), window_entity, 1.0);
+                            }
+                            "scroll_down" => {
+                                write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
+                            }
+                            _ => {}
+                        }
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::SwitchLayer => {
+                        presentation.toggle_touch_layer_visibility(&event_value);
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::ShowLayer => {
+                        presentation.set_touch_layer_visibility(&event_value, true);
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::HideLayer => {
+                        presentation.set_touch_layer_visibility(&event_value, false);
+                    }
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::SendText => {
+                        if !event_value.is_empty()
+                            && ui.queue_chat_message(event_value, now_millis).is_ok()
+                        {
+                            ui.close_chat();
+                            terminal_event = true;
+                        }
                     }
                 }
                 if terminal_event {
