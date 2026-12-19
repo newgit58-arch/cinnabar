@@ -349,7 +349,11 @@ mod tests {
         );
         assert!(options.set_custom_touch_button(8, 0));
         assert_eq!(
-            options.custom_touch_buttons().iter().map(|button| button.slot).collect::<Vec<_>>(),
+            options
+                .custom_touch_buttons()
+                .iter()
+                .map(|button| button.slot)
+                .collect::<Vec<_>>(),
             vec![127]
         );
         let decoded = SettingsOptions::decode(&serde_json::to_vec(&options).unwrap()).unwrap();
