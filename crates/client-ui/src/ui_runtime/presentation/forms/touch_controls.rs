@@ -121,6 +121,11 @@ impl UiPresentationRuntime {
         self.screens.touch.enabled
     }
 
+    /// Joystick deadzone and sensitivity used by gameplay input routing.
+    pub fn touch_joystick_settings(&self) -> (f32, f32) {
+        self.screens.touch.saved.joystick_settings()
+    }
+
     /// Sets on-screen touch control opacity as a bounded percentage (`15..=100`).
     pub(super) fn set_touch_controls_opacity(&mut self, percent: u8) -> bool {
         let opacity = TouchOpacityPercent(percent.clamp(

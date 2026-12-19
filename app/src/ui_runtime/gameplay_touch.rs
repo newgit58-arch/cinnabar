@@ -134,6 +134,21 @@ fn apply_touch_events(
     Ok(frame)
 }
 
+fn apply_joystick_settings(sample: &mut TouchContact, deadzone: f32, sensitivity: f32) {
+    if sample.hit_id != Some(touch::JOYSTICK) {
+        return;
+    }
+    let magnitude = sample.delta[0].hypot(sample.delta[1]);
+    if magnitude <= deadzone || magnitude == 0.0 {
+        sample.delta = [0.0; 2];
+        return;
+    }
+    let output = ((magnitude - deadzone) / (1.0 - deadzone)) * sensitivity;
+    let scale = output / magnitude;
+    sample.delta[0] *= scale;
+    sample.delta[1] *= scale;
+}
+
 fn scale_touch_look(sample: TouchContact) -> TouchContact {
     if sample.hit_id.is_some_and(touch::is_look_source) {
         TouchContact {
@@ -320,6 +335,10 @@ pub(crate) fn drive_gameplay_touch_targets(
         }
     }
     let mut held = state.sample();
+    let (deadzone, sensitivity) = presentation.touch_joystick_settings();
+    for sample in &mut held {
+        apply_joystick_settings(sample, deadzone, sensitivity);
+    }
     if presentation.touch_control_mode().interacts_by_touch() {
         let now = world_touches
             .time

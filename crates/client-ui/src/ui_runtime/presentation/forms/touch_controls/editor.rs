@@ -386,6 +386,31 @@ impl UiPresentationRuntime {
                     }
                     return;
                 }
+                Some("hud.joy_deadzone_down") => {
+                    self.screens.touch.saved.adjust_joystick_deadzone(-1);
+                    Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                    return;
+                }
+                Some("hud.joy_deadzone_up") => {
+                    self.screens.touch.saved.adjust_joystick_deadzone(1);
+                    Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                    return;
+                }
+                Some("hud.joy_sensitivity_down") => {
+                    self.screens.touch.saved.adjust_joystick_sensitivity(-1);
+                    Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                    return;
+                }
+                Some("hud.joy_sensitivity_up") => {
+                    self.screens.touch.saved.adjust_joystick_sensitivity(1);
+                    Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                    return;
+                }
+                Some("hud.joy_reset") => {
+                    self.screens.touch.saved.reset_joystick_settings();
+                    Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                    return;
+                }
                 _ => {}
             }
         }

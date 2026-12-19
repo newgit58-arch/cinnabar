@@ -187,6 +187,10 @@ struct TouchLayoutProfile {
     layers: BTreeMap<String, bool>,
     #[serde(default)]
     assignments: BTreeMap<String, String>,
+    #[serde(default)]
+    joystick_deadzone: Option<u8>,
+    #[serde(default)]
+    joystick_sensitivity: Option<u8>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -205,6 +209,10 @@ pub struct TouchLayout {
     assignments: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     active_layer: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    joystick_deadzone: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    joystick_sensitivity: Option<u8>,
 }
 
 /// One control's fixed-point position and, when resized, its fixed-point scale.
@@ -331,6 +339,8 @@ impl TouchLayout {
                 text_boxes: self.text_boxes.clone(),
                 layers: self.layers.clone(),
                 assignments: self.assignments.clone(),
+                joystick_deadzone: self.joystick_deadzone,
+                joystick_sensitivity: self.joystick_sensitivity,
             },
         );
         self.active_profile = Some(name.to_owned());
@@ -350,6 +360,8 @@ impl TouchLayout {
         self.text_boxes = target.text_boxes;
         self.layers = target.layers;
         self.assignments = target.assignments;
+        self.joystick_deadzone = target.joystick_deadzone;
+        self.joystick_sensitivity = target.joystick_sensitivity;
         self.active_layer = None;
         self.active_profile = Some(name.to_owned());
         true
@@ -462,6 +474,35 @@ impl TouchLayout {
         self.assignments.get(control).map(String::as_str)
     }
 
+    /// Joystick deadzone and sensitivity as normalized fractions.
+    pub fn joystick_settings(&self) -> (f32, f32) {
+        (
+            f32::from(self.joystick_deadzone.unwrap_or(0)) / 100.0,
+            f32::from(self.joystick_sensitivity.unwrap_or(100)) / 100.0,
+        )
+    }
+
+    /// Changes the radial deadzone in five-point steps, bounded to 50 percent.
+    pub fn adjust_joystick_deadzone(&mut self, delta: i8) {
+        let current = i16::from(self.joystick_deadzone.unwrap_or(0));
+        self.joystick_deadzone = Some((current + i16::from(delta) * 5).clamp(0, 50) as u8);
+        self.sync_active_profile();
+    }
+
+    /// Changes joystick output sensitivity in five-point steps, bounded to 25–200 percent.
+    pub fn adjust_joystick_sensitivity(&mut self, delta: i8) {
+        let current = i16::from(self.joystick_sensitivity.unwrap_or(100));
+        self.joystick_sensitivity = Some((current + i16::from(delta) * 5).clamp(25, 200) as u8);
+        self.sync_active_profile();
+    }
+
+    /// Restores native joystick response.
+    pub fn reset_joystick_settings(&mut self) {
+        self.joystick_deadzone = None;
+        self.joystick_sensitivity = None;
+        self.sync_active_profile();
+    }
+
     fn sync_active_profile(&mut self) {
         if let Some(active) = self.active_profile.clone() {
             self.profiles.insert(
@@ -546,6 +587,9 @@ impl TouchLayout {
         {
             self.active_layer = None;
         }
+        self.joystick_deadzone = self.joystick_deadzone.filter(|value| *value <= 50);
+        self.joystick_sensitivity =
+            self.joystick_sensitivity.filter(|value| (25..=200).contains(value));
         if self
             .active_profile
             .as_ref()
@@ -784,6 +828,24 @@ mod tests {
         assert_eq!(layout.assigned_layer("attack"), None);
         assert!(layout.delete_active_layer());
         assert_eq!(layout.assigned_layer("jump"), None);
+    }
+
+    #[test]
+    fn joystick_settings_are_bounded_and_profile_specific() {
+        let mut layout = TouchLayout::default();
+        layout.adjust_joystick_deadzone(20);
+        layout.adjust_joystick_sensitivity(10);
+        assert_eq!(layout.joystick_settings(), (0.5, 1.5));
+        assert!(layout.create_profile("Precision"));
+        layout.adjust_joystick_deadzone(-20);
+        layout.adjust_joystick_sensitivity(-30);
+        assert_eq!(layout.joystick_settings(), (0.0, 0.25));
+        assert!(layout.switch_profile("Precision"));
+        assert_eq!(layout.joystick_settings(), (0.5, 1.5));
+        layout.adjust_joystick_deadzone(20);
+        assert_eq!(layout.joystick_settings(), (0.5, 1.5));
+        layout.reset_joystick_settings();
+        assert_eq!(layout.joystick_settings(), (0.0, 1.0));
     }
 
     #[test]
