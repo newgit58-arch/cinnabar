@@ -963,7 +963,6 @@ impl UiPresentationRuntime {
 
     /// Applies a bounded appearance change to the selected player-created button.
     fn adjust_selected_touch_button_style(&mut self, adjustment: ButtonStyleAdjustment) {
-        use launcher::menu::settings_options::touch_layout::TouchButtonStyle;
         let state = &mut self.screens.touch;
         let Some(id) = state
             .editor
@@ -1005,7 +1004,6 @@ impl UiPresentationRuntime {
         if state.saved.set_button_style(&id, style) {
             Self::invalidate_touch_layout_editor(state);
         }
-        let _ = TouchButtonStyle::default();
     }
 
     /// Applies a bounded style change to the selected authored text widget.
