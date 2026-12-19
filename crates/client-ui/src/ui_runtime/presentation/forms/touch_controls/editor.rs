@@ -380,7 +380,7 @@ impl UiPresentationRuntime {
                 }
                 Some("hud.event_type") => {
                     self.screens.touch.selected_event_kind =
-                        (self.screens.touch.selected_event_kind + 1) % 9;
+                        (self.screens.touch.selected_event_kind + 1) % 15;
                     self.update_selected_touch_event_label();
                     return;
                 }
