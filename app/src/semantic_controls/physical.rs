@@ -158,8 +158,9 @@ struct InputSourceGates {
     controllers_and_touch: bool,
 }
 
-/// Whether gameplay admits input from `mode`'s devices: focus admits controllers and touch,
-/// while keyboard and mouse also need cursor capture.
+/// Whether gameplay admits a preferred device mode. Focus admits controllers and touch;
+/// the dedicated desktop mode additionally requires cursor capture. Hybrid touch mode can still
+/// sample keyboard and mouse buttons, while relative mouse motion remains capture-gated.
 pub(crate) const fn admits_input_mode(
     mode: semantic_input::InputMode,
     window_focused: bool,
