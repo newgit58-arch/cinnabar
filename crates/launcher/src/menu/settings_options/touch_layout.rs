@@ -193,9 +193,9 @@ impl Default for TouchButtonStyle {
     fn default() -> Self {
         Self {
             released_color: [255; 4],
-            pressed_color: [220, 230, 255, 255],
-            text_color: [255; 4],
-            pressed_text_color: [255; 4],
+            pressed_color: [255; 4],
+            text_color: [0, 0, 0, 255],
+            pressed_text_color: [230, 230, 230, 255],
             font_size: 14,
         }
     }
