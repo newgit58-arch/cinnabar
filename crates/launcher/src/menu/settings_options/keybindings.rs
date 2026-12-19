@@ -884,5 +884,26 @@ mod custom_touch_button_tests {
                 semantic_input::touch::custom_button(2).unwrap()
             )
         }));
+
+        let mut router = semantic_input::SemanticInputRouter::with_settings_and_touch_layout(
+            controls,
+            semantic_input::TouchControlLayout::default(),
+        )
+        .unwrap();
+        router
+            .route(semantic_input::DeviceFrame {
+                touches: vec![semantic_input::TouchContact {
+                    contact_id: 1,
+                    activity_sequence: 1,
+                    position: [0.5, 0.5],
+                    delta: [0.0, 0.0],
+                    hit_id: Some(first),
+                }],
+                touch_presses: vec![first],
+                ..Default::default()
+            })
+            .unwrap();
+        let snapshot = router.finalize().unwrap();
+        assert!(snapshot.phases[Action::Attack as usize].held);
     }
 }
