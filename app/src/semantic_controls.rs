@@ -594,6 +594,54 @@ mod tests {
     }
 
     #[test]
+    fn custom_touch_holds_merge_with_hardware_key_transitions() {
+        let button = CustomTouchButton {
+            slot: 0,
+            hit_id: touch::custom_button(0).unwrap(),
+            control: PhysicalControl::KeyboardUsage(0x2c),
+            label: "Space",
+        };
+        let contact = TouchContact {
+            contact_id: 44,
+            activity_sequence: 1,
+            position: [0.5, 0.5],
+            delta: [0.0, 0.0],
+            hit_id: Some(button.hit_id),
+        };
+        let mut targets = SemanticTouchTargets::default();
+        let mut keyboard = None;
+        targets.apply_custom_button_inputs(&[button], &[contact], &[], &mut keyboard);
+
+        let mut keyboard = Some(KeyboardMouseFrame {
+            keys: vec![0x2c],
+            key_edges: ButtonEdges {
+                pressed: vec![0x2c],
+                released: Vec::new(),
+            },
+            ..Default::default()
+        });
+        targets.apply_custom_button_inputs(&[button], &[], &[], &mut keyboard);
+        let merged = keyboard.as_ref().unwrap();
+        assert_eq!(merged.keys, vec![0x2c]);
+        assert!(merged.key_edges.pressed.is_empty());
+        assert!(merged.key_edges.released.is_empty());
+
+        let mut targets = SemanticTouchTargets::default();
+        let mut keyboard = Some(KeyboardMouseFrame {
+            key_edges: ButtonEdges {
+                pressed: Vec::new(),
+                released: vec![0x2c],
+            },
+            ..Default::default()
+        });
+        targets.apply_custom_button_inputs(&[button], &[contact], &[], &mut keyboard);
+        let merged = keyboard.as_ref().unwrap();
+        assert_eq!(merged.keys, vec![0x2c]);
+        assert_eq!(merged.key_edges.pressed, vec![0x2c]);
+        assert!(merged.key_edges.released.is_empty());
+    }
+
+    #[test]
     fn custom_touch_modifier_updates_modifier_chords() {
         let button = CustomTouchButton {
             slot: 0,
