@@ -822,6 +822,30 @@ fn touch_editor_can_condition_layer_visibility_on_control_mode() {
 }
 
 #[test]
+fn touch_editor_renames_layout_profiles_with_the_on_screen_keyboard() {
+    let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
+        return;
+    };
+    let click_action = |presentation: &mut UiPresentationRuntime, action: &str| {
+        let [x, y, width, height] = presentation
+            .touch_editor_action_bounds(action)
+            .expect("layout profile action is visible");
+        let at = [x + width / 2.0, y + height / 2.0];
+        presentation.touch_editor_pointer(at, true, false);
+        presentation.touch_editor_pointer(at, false, false);
+    };
+    click_action(&mut presentation, "hud.layout_add");
+    paint(&mut presentation, &runtime, [1280, 720]);
+    click_action(&mut presentation, "hud.layout_rename");
+    paint(&mut presentation, &runtime, [1280, 720]);
+    for key in ["hud.text_key_Q", "hud.text_key_W", "hud.text_key_E"] {
+        click_action(&mut presentation, key);
+    }
+    click_action(&mut presentation, "hud.text_done");
+    assert_eq!(presentation.screens.touch.saved.active_profile(), Some("QWE"));
+}
+
+#[test]
 fn touch_editor_previews_device_and_scene_layer_conditions() {
     use launcher::menu::settings_options::touch_layout::{TouchGameState, TouchLayerOperation};
     let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
