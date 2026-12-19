@@ -866,11 +866,11 @@ fn apply_builtin_button_styles(
             button.insert("$corner_radius".into(), serde_json::json!(style.corner_radius));
             button.insert(
                 "$pressed_size".into(),
-                serde_json::json!(format!(
-                    "{}% - {}px",
-                    style.pressed_scale,
-                    style.border_width * 2
-                )),
+                serde_json::json!(if style.pressed_scale == 100 && style.border_width == 0 {
+                    "100%".to_owned()
+                } else {
+                    format!("{}% - {}px", style.pressed_scale, style.border_width * 2)
+                }),
             );
         }
     }
