@@ -178,7 +178,34 @@ impl Default for TouchTextBox {
     }
 }
 
-/// Explicit placements and authored text widgets. Flattening preserves the old placement JSON.
+/// Appearance settings for one authored button, with independent released and pressed states.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TouchButtonStyle {
+    pub released_color: [u8; 4],
+    pub pressed_color: [u8; 4],
+    pub text_color: [u8; 4],
+    pub pressed_text_color: [u8; 4],
+    pub font_size: u8,
+}
+
+impl Default for TouchButtonStyle {
+    fn default() -> Self {
+        Self {
+            released_color: [255; 4],
+            pressed_color: [220, 230, 255, 255],
+            text_color: [255; 4],
+            pressed_text_color: [255; 4],
+            font_size: 14,
+        }
+    }
+}
+
+fn valid_button_style(style: TouchButtonStyle) -> bool {
+    (6..=32).contains(&style.font_size)
+}
+
+/// Explicit placements, authored text widgets and per-button appearance. Flattening preserves the old placement JSON.
 /// Ordered actions run when a configured touch control completes a tap.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -287,6 +314,8 @@ struct TouchLayoutProfile {
     joystick_sensitivity: Option<u8>,
     #[serde(default)]
     button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
+    #[serde(default)]
+    button_styles: BTreeMap<String, TouchButtonStyle>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -313,6 +342,8 @@ pub struct TouchLayout {
     joystick_sensitivity: Option<u8>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     button_events: BTreeMap<String, Vec<TouchButtonEvent>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    button_styles: BTreeMap<String, TouchButtonStyle>,
 }
 
 /// One control's fixed-point position and, when resized, its fixed-point scale.
@@ -444,6 +475,7 @@ impl TouchLayout {
                 joystick_deadzone: self.joystick_deadzone,
                 joystick_sensitivity: self.joystick_sensitivity,
                 button_events: self.button_events.clone(),
+                button_styles: self.button_styles.clone(),
             },
         );
         self.active_profile = Some(name.to_owned());
@@ -467,6 +499,7 @@ impl TouchLayout {
         self.joystick_deadzone = target.joystick_deadzone;
         self.joystick_sensitivity = target.joystick_sensitivity;
         self.button_events = target.button_events;
+        self.button_styles = target.button_styles;
         self.active_layer = target.active_layer;
         self.active_profile = Some(name.to_owned());
         true
@@ -647,6 +680,29 @@ impl TouchLayout {
         self.assignments.get(control).map(String::as_str)
     }
 
+    /// Per-button released/pressed appearance. Unconfigured controls use the default style.
+    pub fn button_style(&self, control: &str) -> TouchButtonStyle {
+        self.button_styles.get(control).copied().unwrap_or_default()
+    }
+
+    /// Read-only button appearance definitions keyed by placement identity.
+    pub fn button_styles(&self) -> &BTreeMap<String, TouchButtonStyle> {
+        &self.button_styles
+    }
+
+    /// Stores validated independent released and pressed button appearance.
+    pub fn set_button_style(&mut self, control: &str, style: TouchButtonStyle) -> bool {
+        if control.is_empty() || control.len() > 96 || !valid_button_style(style) {
+            return false;
+        }
+        if self.button_style(control) == style {
+            return false;
+        }
+        self.button_styles.insert(control.to_owned(), style);
+        self.sync_active_profile();
+        true
+    }
+
     /// Ordered tap actions configured for a placement identity.
     pub fn button_events(&self, control: &str) -> &[TouchButtonEvent] {
         self.button_events.get(control).map_or(&[], Vec::as_slice)
@@ -754,6 +810,7 @@ impl TouchLayout {
                     joystick_deadzone: self.joystick_deadzone,
                     joystick_sensitivity: self.joystick_sensitivity,
                     button_events: self.button_events.clone(),
+                    button_styles: self.button_styles.clone(),
                 },
             );
         }
@@ -826,11 +883,17 @@ impl TouchLayout {
                 && profile
                     .joystick_sensitivity
                     .is_none_or(|value| (25..=200).contains(&value))
+                && profile.button_styles.iter().all(|(control, style)| {
+                    !control.is_empty() && control.len() <= 96 && valid_button_style(*style)
+                })
                 && profile.button_events.iter().all(|(control, events)| {
                     !control.is_empty()
                         && control.len() <= 96
                         && events.len() <= MAX_TOUCH_BUTTON_EVENTS
                 })
+        });
+        self.button_styles.retain(|control, style| {
+            !control.is_empty() && control.len() <= 96 && valid_button_style(*style)
         });
         self.layers.retain(|name, _| valid_profile_name(name));
         self.layer_modes
