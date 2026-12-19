@@ -7,7 +7,10 @@ use bevy::{
         message::{MessageCursor, Messages},
         system::SystemParam,
     },
-    input::{mouse::{MouseScrollUnit, MouseWheel}, touch::{TouchInput, TouchPhase, Touches}},
+    input::{
+        mouse::{MouseScrollUnit, MouseWheel},
+        touch::{TouchInput, TouchPhase, Touches},
+    },
     prelude::{Local, Query, Real, Res, ResMut, Time, With},
     window::{PrimaryWindow, Window},
 };
