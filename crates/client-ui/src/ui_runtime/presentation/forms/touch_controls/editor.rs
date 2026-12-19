@@ -342,6 +342,14 @@ impl UiPresentationRuntime {
                     self.adjust_selected_touch_text_box(TextBoxAdjustment::Background);
                     return;
                 }
+                Some("hud.text_mode") => {
+                    self.screens.touch.text_edit_mode = !self.screens.touch.text_edit_mode;
+                    return;
+                }
+                Some("hud.text_color") => {
+                    self.adjust_selected_touch_text_box(TextBoxAdjustment::Color);
+                    return;
+                }
                 Some("hud.layout_add") => {
                     self.create_touch_layout_profile();
                     return;
@@ -589,6 +597,15 @@ impl UiPresentationRuntime {
                     [24, 28, 36, 210]
                 };
             }
+            TextBoxAdjustment::Color => {
+                widget.foreground = if widget.foreground == [255; 4] {
+                    [120, 210, 255, 255]
+                } else if widget.foreground == [120, 210, 255, 255] {
+                    [255, 210, 90, 255]
+                } else {
+                    [255; 4]
+                };
+            }
         }
         if state.saved.set_text_box(id, widget) {
             state.catalog = None;
@@ -649,9 +666,44 @@ impl UiPresentationRuntime {
             editor.set_snap_bypass(modifiers.shift);
         }
     }
-    /// Routes editor shortcuts without sending any editing key to gameplay.
+    /// Routes editor shortcuts or edits the selected text widget without sending keys to gameplay.
     pub fn touch_editor_key(&mut self, key: &str, modifiers: ui::mod_panel::FieldModifiers) {
-        if let Some(editor) = &mut self.screens.touch.editor {
+        let state = &mut self.screens.touch;
+        if state.text_edit_mode
+            && !modifiers.control
+            && !modifiers.alt
+            && !modifiers.super_key
+        {
+            let selected = state
+                .editor
+                .as_ref()
+                .and_then(mod_ui::HudEditor::selected_card_id)
+                .and_then(|id| id.strip_prefix("textbox_"))
+                .map(str::to_owned);
+            if let Some(id) = selected
+                && let Some(mut widget) = state.saved.text_boxes().get(&id).cloned()
+            {
+                if key == "Backspace" || key == "Delete" {
+                    if widget.label.chars().count() > 1 {
+                        widget.label.pop();
+                    }
+                } else if key.chars().count() == 1
+                    && !key.chars().any(char::is_control)
+                    && widget.label.chars().count() < 96
+                {
+                    widget.label.push_str(key);
+                } else if key == "Escape" {
+                    state.text_edit_mode = false;
+                } else {
+                    return;
+                }
+                if state.saved.set_text_box(&id, widget) {
+                    Self::invalidate_touch_layout_editor(state);
+                }
+                return;
+            }
+        }
+        if let Some(editor) = &mut state.editor {
             editor.host_key(key, modifiers);
         }
     }
@@ -751,6 +803,7 @@ enum TextBoxAdjustment {
     FontDown,
     FontUp,
     Background,
+    Color,
 }
 
 /// Editor captions of the authored controls.
