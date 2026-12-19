@@ -626,7 +626,7 @@ mod tests {
         };
         let mut targets = SemanticTouchTargets::default();
         let mut keyboard = None;
-        targets.apply_custom_button_inputs(&[button], &[contact], &[], &mut keyboard);
+        targets.apply_custom_button_inputs(&[button], &[contact.clone()], &[], &mut keyboard);
 
         let mut keyboard = Some(KeyboardMouseFrame {
             keys: vec![0x2c],
