@@ -1,8 +1,7 @@
 //! Player-created virtual controls rendered through the shared touch-button template.
 
 use super::*;
-use ui::mod_hud::Anchor;
-use launcher::menu::settings_options::touch_layout::{CustomTouchButton, custom_placement_name, MAX_CUSTOM_TOUCH_BUTTONS};
+use launcher::menu::settings_options::touch_layout::{CustomTouchButton, MAX_CUSTOM_TOUCH_BUTTONS};
 
 /// The configured slot named by a layout control name.
 pub(super) fn slot(name: &str) -> Option<usize> {
@@ -34,7 +33,6 @@ pub(super) fn append_nodes(
     buttons: &[CustomTouchButton],
 ) {
     for button in buttons.iter().take(MAX_CUSTOM_TOUCH_BUTTONS) {
-        let anchor = Anchor::BottomRight;
         // Each new button is placed to the left of the previous one; the layout editor can
         // subsequently move and resize every slot independently.
         let offset = [90.0 + button.slot as f32 * 38.0, 72.0];
@@ -49,7 +47,5 @@ pub(super) fn append_nodes(
                 "$held_binding": pressed_binding(button.slot),
             }
         }));
-        let _ = anchor;
-        let _ = custom_placement_name(button.slot);
     }
 }
