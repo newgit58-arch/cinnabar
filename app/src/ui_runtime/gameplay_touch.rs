@@ -37,8 +37,6 @@ struct TouchFrame {
     mod_taps: Vec<u16>,
     /// All configured controls that completed a tap, in touch-event order.
     completed_taps: Vec<(u64, u16)>,
-    /// All configured controls that completed a tap, in touch-event order.
-    completed_taps: Vec<(u64, u16)>,
     /// Fingers cancelled this frame, whose ids may already carry a new press.
     cancelled: Vec<u64>,
 }
@@ -122,7 +120,6 @@ fn apply_touch_events(
                             frame
                                 .completed_taps
                                 .retain(|(contact_id, _)| *contact_id != id);
-                            frame.completed_taps.push((id, hit_id));
                             frame.completed_taps.push((id, hit_id));
                         }
                         continue;
