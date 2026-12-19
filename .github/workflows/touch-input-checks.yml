@@ -39,3 +39,5 @@ jobs:
         run: cargo test -p semantic-input -p launcher -p client-ui --locked
       - name: Test app keyboard and mouse input alongside touch
         run: cargo test -p cinnabar --lib --locked touch_mode_allows_keyboard_and_mouse_gameplay_input
+      - name: Test custom touch button physical key and mouse edges
+        run: cargo test -p cinnabar --lib --locked custom_touch_
