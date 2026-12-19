@@ -140,7 +140,7 @@ impl UiPresentationRuntime {
         let placement = state
             .custom_buttons
             .iter()
-            .find(|button| button.hit_id == hit_id)
+            .find(|button| touch::custom_button(button.slot) == Some(hit_id))
             .map(|button| custom_placement_name(button.slot))
             .or_else(|| {
                 CONTROLS
