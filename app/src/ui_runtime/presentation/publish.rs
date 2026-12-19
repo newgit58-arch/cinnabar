@@ -33,6 +33,28 @@ pub(crate) fn observe_mount_jump_input(
     time: Res<Time<Real>>,
 ) {
     let now_millis = u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX);
+    let operation = input_snapshot.snapshot().map_or(
+        launcher::menu::settings_options::touch_layout::TouchLayerOperation::Touch,
+        |snapshot| match snapshot.input_mode {
+            semantic_input::InputMode::GamePad => {
+                launcher::menu::settings_options::touch_layout::TouchLayerOperation::Gamepad
+            }
+            semantic_input::InputMode::KeyboardMouse if connected_devices.mice > 0 => {
+                launcher::menu::settings_options::touch_layout::TouchLayerOperation::PhysicalMouse
+            }
+            semantic_input::InputMode::KeyboardMouse | semantic_input::InputMode::Touch => {
+                launcher::menu::settings_options::touch_layout::TouchLayerOperation::Touch
+            }
+        },
+    );
+    let game_state = if screen_focus.absorbs_input {
+        launcher::menu::settings_options::touch_layout::TouchGameState::InMenu
+    } else {
+        launcher::menu::settings_options::touch_layout::TouchGameState::InGame
+    };
+    client_shell::ui_resources::update(&mut presentation, |presentation| {
+        presentation.set_touch_layer_state(operation, game_state)
+    });
     client_shell::ui_resources::update(&mut runtime, |runtime| {
         runtime.set_mount_jump_held(input.phase(semantic_input::Action::Jump).held, now_millis)
             | runtime.set_player_list_held(input.phase(semantic_input::Action::PlayerList).held)
@@ -46,6 +68,9 @@ pub(crate) fn observe_mount_jump_input(
 #[derive(bevy::ecs::system::SystemParam)]
 pub(crate) struct PublishExtras<'w, 's> {
     frame_poll: Res<'w, WorldStreamFramePoll>,
+    input_snapshot: Res<'w, client_state::SemanticInputSnapshot>,
+    screen_focus: Res<'w, client_state::ScreenFocus>,
+    connected_devices: Res<'w, client_state::ConnectedPhysicalDevices>,
     #[cfg(not(target_arch = "wasm32"))]
     menu_runtime: Res<'w, client_shell::menu::MenuRuntime>,
     #[cfg(target_arch = "wasm32")]
@@ -105,6 +130,9 @@ pub(crate) fn prepare_ui_runtime(
 ) {
     let PublishExtras {
         frame_poll,
+        input_snapshot,
+        screen_focus,
+        connected_devices,
         #[cfg(not(target_arch = "wasm32"))]
         menu_runtime,
         #[cfg(target_arch = "wasm32")]
