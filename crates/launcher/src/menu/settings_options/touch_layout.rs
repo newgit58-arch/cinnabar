@@ -12,7 +12,7 @@ const UNITS: f32 = 10_000.;
 const SCALE_UNITS: f32 = 1_000.;
 /// Mod button placements kept for mods that are not loaded, beyond which later names drop.
 const MAX_MOD_PLACEMENTS: usize = 64;
-pub const MAX_CUSTOM_TOUCH_BUTTONS: usize = 8;
+pub const MAX_CUSTOM_TOUCH_BUTTONS: usize = (u16::MAX - 80) as usize;
 
 /// A configured player-owned touch button, addressed by its stable slot.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -259,10 +259,25 @@ fn control_names<'a>(
 }
 
 impl SettingsOptions {
-    /// Enabled player-created buttons, in stable slot order.
+    /// Sets or removes one player-created touch button. Zero removes the slot; positive
+    /// values use the physical key/mouse choice table. Slots are stable and may be sparse.
+    pub fn set_custom_touch_button(&mut self, slot: usize, value: i32) -> bool {
+        if slot >= MAX_CUSTOM_TOUCH_BUTTONS || !(0..=67).contains(&value) {
+            return false;
+        }
+        let key = format!("custom_touch_button_{slot}");
+        if value == 0 {
+            self.values.remove(&key).is_some()
+        } else {
+            self.values.insert(key, value) != Some(value)
+        }
+    }
+
+    /// Enabled player-created buttons, in stable slot order. The original eight registered
+    /// settings remain readable for backwards compatibility; new slots are stored sparsely.
     pub fn custom_touch_buttons(&self) -> Vec<CustomTouchButton> {
         use super::SettingId;
-        let settings = [
+        let legacy = [
             SettingId::TouchButton1Key,
             SettingId::TouchButton2Key,
             SettingId::TouchButton3Key,
@@ -272,11 +287,30 @@ impl SettingsOptions {
             SettingId::TouchButton7Key,
             SettingId::TouchButton8Key,
         ];
-        settings
+        let mut configured = std::collections::BTreeMap::new();
+        for (slot, setting) in legacy.into_iter().enumerate() {
+            let value = self.value(setting);
+            if value != 0 {
+                configured.insert(slot, value);
+            }
+        }
+        for (key, value) in &self.values {
+            if let Some(slot) = key
+                .strip_prefix("custom_touch_button_")
+                .and_then(|slot| slot.parse::<usize>().ok())
+                .filter(|slot| *slot < MAX_CUSTOM_TOUCH_BUTTONS)
+            {
+                if *value == 0 {
+                    configured.remove(&slot);
+                } else {
+                    configured.insert(slot, *value);
+                }
+            }
+        }
+        configured
             .into_iter()
-            .enumerate()
-            .filter_map(|(slot, setting)| {
-                let (control, label) = custom_touch_control(self.value(setting))?;
+            .filter_map(|(slot, value)| {
+                let (control, label) = custom_touch_control(value)?;
                 Some(CustomTouchButton {
                     slot,
                     hit_id: semantic_input::touch::custom_button(slot)?,
