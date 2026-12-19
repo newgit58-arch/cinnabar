@@ -164,6 +164,10 @@ impl Default for TouchControlLayout {
                 kind: TouchControlKind::Button,
             }),
         );
+        controls.extend(crate::touch::CUSTOM_BUTTONS.map(|hit_id| TouchControl {
+            hit_id,
+            kind: TouchControlKind::Button,
+        }));
         Self::new(controls).expect("built-in touch controls are valid")
     }
 }
