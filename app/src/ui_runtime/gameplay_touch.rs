@@ -435,6 +435,7 @@ pub(crate) fn drive_gameplay_touch_targets(
     for hit_id in pressed {
         targets.press(hit_id);
     }
+    let previous_key_event_contacts = key_event_contacts.clone();
     let mut held_key_button_ids = std::collections::HashSet::new();
     let mut held_key_controls = Vec::new();
     let mut held_scroll_contacts = std::collections::HashSet::new();
@@ -474,24 +475,6 @@ pub(crate) fn drive_gameplay_touch_targets(
             }
         }
         targets.set_event_key_holds(held_key_controls);
-        for (_, hit_id) in &completed_taps {
-            if key_event_contacts.contains(hit_id) {
-                continue;
-            }
-            for (index, event) in presentation.touch_button_events(*hit_id).iter().enumerate() {
-                let value = presentation.touch_button_event_value(*hit_id, index);
-                let is_key_control = *event
-                    == launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key
-                    || (*event
-                        == launcher::menu::settings_options::touch_layout::TouchButtonEvent::LauncherEvent
-                        && value.starts_with("GLFW_MOUSE_"));
-                if is_key_control
-                    && let Some(control) = parse_touch_event_key(&value)
-                {
-                    targets.queue_key_pulse(control);
-                }
-            }
-        }
     }
     *key_event_contacts = held_key_button_ids;
     let mut terminal_event = false;
@@ -538,7 +521,13 @@ pub(crate) fn drive_gameplay_touch_targets(
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::ScrollDown => {
                         write_touch_scroll(wheel_events.as_deref_mut(), window_entity, -1.0);
                     }
-                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key => {}
+                    launcher::menu::settings_options::touch_layout::TouchButtonEvent::Key => {
+                        if !previous_key_event_contacts.contains(&hit_id)
+                            && let Some(control) = parse_touch_event_key(&event_value)
+                        {
+                            targets.queue_key_pulse(control);
+                        }
+                    }
                     launcher::menu::settings_options::touch_layout::TouchButtonEvent::LauncherEvent => {
                         match event_value.as_str() {
                             "launcher.event.switch_ime" | "switch_ime" => {
@@ -592,6 +581,13 @@ pub(crate) fn drive_gameplay_touch_targets(
                             }
                             "toggle_active_layer_visibility" => {
                                 presentation.toggle_touch_active_layer_visibility();
+                            }
+                            _ if event_value.starts_with("GLFW_MOUSE_")
+                                && !previous_key_event_contacts.contains(&hit_id) =>
+                            {
+                                if let Some(control) = parse_touch_event_key(&event_value) {
+                                    targets.queue_key_pulse(control);
+                                }
                             }
                             _ => {}
                         }
