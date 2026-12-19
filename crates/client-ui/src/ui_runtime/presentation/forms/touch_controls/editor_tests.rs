@@ -770,4 +770,43 @@ fn touch_editor_can_select_reorder_and_delete_individual_button_events() {
         [launcher::menu::settings_options::touch_layout::TouchButtonEvent::ToggleUtilities]
     );
     paint(&mut presentation, &runtime, [1280, 720]);
+#[test]
+fn touch_editor_can_condition_layer_visibility_on_control_mode() {
+    let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
+        return;
+    };
+    let click_action = |presentation: &mut UiPresentationRuntime, action: &str| {
+        let [x, y, width, height] = presentation
+            .touch_editor_action_bounds(action)
+            .expect("touch layer action is visible");
+        let at = [x + width / 2.0, y + height / 2.0];
+        presentation.touch_editor_pointer(at, true, false);
+        presentation.touch_editor_pointer(at, false, false);
+    };
+    click_action(&mut presentation, "hud.layer_add");
+    paint(&mut presentation, &runtime, [1280, 720]);
+    assert!(presentation
+        .screens
+        .touch
+        .saved
+        .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Touch));
+    click_action(&mut presentation, "hud.layer_mode");
+    assert!(!presentation
+        .screens
+        .touch
+        .saved
+        .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Touch));
+    assert!(presentation
+        .screens
+        .touch
+        .saved
+        .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Classic));
+    click_action(&mut presentation, "hud.layer_toggle");
+    assert!(!presentation
+        .screens
+        .touch
+        .saved
+        .layer_visible_in_mode("Layer 1", semantic_input::TouchControlMode::Classic));
+}
+
 }
