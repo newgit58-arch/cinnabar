@@ -8,6 +8,7 @@ on:
       - ".github/workflows/touch-input-checks.yml"
       - "app/src/semantic_controls/**"
       - "app/src/semantic_controls.rs"
+      - "app/src/ui_runtime/gameplay_touch.rs"
       - "crates/input/**"
       - "crates/launcher/src/menu/settings_options/**"
       - "crates/client-ui/src/ui_runtime/presentation/forms/touch_controls/**"
@@ -15,6 +16,8 @@ on:
       - "crates/client-ui/src/ui_runtime.rs"
       - "crates/client-ui/src/ui_runtime/tests.rs"
       - "crates/client-ui/src/ui_runtime/presentation/accessors.rs"
+      - "crates/mod-ui/src/mod_hud_editor/**"
+      - "crates/ui/src/mod_hud.rs"
 
 permissions:
   contents: read
@@ -43,5 +46,7 @@ jobs:
         run: cargo test -p semantic-input -p launcher -p client-ui --locked
       - name: Test app keyboard and mouse input alongside touch
         run: cargo test -p cinnabar --lib --locked touch_mode_allows_keyboard_and_mouse_gameplay_input
+      - name: Test ordered touch button tap completion
+        run: cargo test -p cinnabar --lib --locked completed_tap_events_preserve_release_order
       - name: Test custom touch button physical key and mouse edges
         run: cargo test -p cinnabar --lib --locked custom_touch_
