@@ -625,3 +625,39 @@ fn custom_touch_buttons_are_editable_and_persist_their_placement() {
         semantic_input::touch::custom_button(0).unwrap()
     );
 }
+
+
+/// Text-widget styling actions update the selected saved draft without creating gameplay input.
+#[test]
+fn touch_editor_can_change_authored_text_widget_font_and_background() {
+    let Some((mut presentation, runtime, _)) = setup([1280, 720]) else {
+        return;
+    };
+    let click_action = |presentation: &mut UiPresentationRuntime, action: &str| {
+        let [x, y, width, height] = presentation
+            .touch_editor_action_bounds(action)
+            .expect("text styling action is visible");
+        let at = [x + width / 2.0, y + height / 2.0];
+        presentation.touch_editor_pointer(at, true, true);
+        presentation.touch_editor_pointer(at, false, false);
+    };
+    click_action(&mut presentation, "hud.text_add");
+    paint(&mut presentation, &runtime, [1280, 720]);
+    let id = presentation
+        .screens
+        .touch
+        .saved
+        .text_boxes()
+        .keys()
+        .next()
+        .cloned()
+        .expect("Text + creates a widget");
+    let initial = presentation.screens.touch.saved.text_boxes()[&id].clone();
+    click_action(&mut presentation, "hud.font_up");
+    let larger = &presentation.screens.touch.saved.text_boxes()[&id];
+    assert_eq!(larger.font_size, initial.font_size + 2);
+    click_action(&mut presentation, "hud.text_bg");
+    let transparent = &presentation.screens.touch.saved.text_boxes()[&id];
+    assert_eq!(transparent.background, [0, 0, 0, 0]);
+    assert_eq!(control_id(Some(&format!("cinnabar.touch.textbox.{id}"))), None);
+}
