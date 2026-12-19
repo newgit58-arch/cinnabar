@@ -888,7 +888,9 @@ impl UiRuntime {
     }
 
     /// The player's configured touch buttons, used by the physical input translator.
-    pub fn custom_touch_buttons(&self) -> Vec<launcher::menu::settings_options::touch_layout::CustomTouchButton> {
+    pub fn custom_touch_buttons(
+        &self,
+    ) -> Vec<launcher::menu::settings_options::touch_layout::CustomTouchButton> {
         self.control_settings.custom_touch_buttons()
     }
 
