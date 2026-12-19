@@ -544,7 +544,8 @@ impl TouchLayout {
             return false;
         }
         self.layers.insert(name.to_owned(), true);
-        self.layer_modes.insert(name.to_owned(), TouchLayerMode::Always);
+        self.layer_modes
+            .insert(name.to_owned(), TouchLayerMode::Always);
         self.active_layer = Some(name.to_owned());
         self.sync_active_profile();
         true
@@ -781,7 +782,10 @@ impl TouchLayout {
                     .all(|(id, widget)| valid_text_box(id, widget))
                 && profile.layers.len() <= MAX_TOUCH_CONTROL_LAYERS
                 && profile.layers.keys().all(|layer| valid_profile_name(layer))
-                && profile.layer_modes.keys().all(|layer| profile.layers.contains_key(layer))
+                && profile
+                    .layer_modes
+                    .keys()
+                    .all(|layer| profile.layers.contains_key(layer))
                 && profile.assignments.iter().all(|(control, layer)| {
                     !control.is_empty() && control.len() <= 96 && profile.layers.contains_key(layer)
                 })
@@ -800,7 +804,8 @@ impl TouchLayout {
                 })
         });
         self.layers.retain(|name, _| valid_profile_name(name));
-        self.layer_modes.retain(|name, _| self.layers.contains_key(name));
+        self.layer_modes
+            .retain(|name, _| self.layers.contains_key(name));
         if self.profiles.len() > MAX_TOUCH_LAYOUT_PROFILES {
             let keep: std::collections::BTreeSet<_> = self
                 .profiles
