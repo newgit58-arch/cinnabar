@@ -1492,13 +1492,14 @@ mod tests {
             pressed_text_color: [240, 240, 240, 255],
             font_size: 20,
         };
+        assert!(layout.create_profile("Default"));
         assert!(layout.set_button_style("custom_12", style));
         assert_eq!(layout.button_style("custom_12"), style);
         assert!(layout.create_profile("Styled"));
+        assert!(layout.switch_profile("Default"));
         let mut alternate = style;
         alternate.font_size = 10;
         assert!(layout.set_button_style("custom_12", alternate));
-        assert!(layout.create_profile("Compact"));
         assert!(layout.switch_profile("Styled"));
         assert_eq!(layout.button_style("custom_12"), style);
         let decoded =
