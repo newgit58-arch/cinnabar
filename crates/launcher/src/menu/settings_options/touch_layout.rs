@@ -600,6 +600,7 @@ impl TouchLayout {
                     active_layer: self.active_layer.clone(),
                     joystick_deadzone: self.joystick_deadzone,
                     joystick_sensitivity: self.joystick_sensitivity,
+                    button_events: self.button_events.clone(),
                 },
             );
         }
