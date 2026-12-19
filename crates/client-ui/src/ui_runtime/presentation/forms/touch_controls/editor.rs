@@ -354,6 +354,30 @@ impl UiPresentationRuntime {
                     self.delete_touch_layout_profile();
                     return;
                 }
+                Some("hud.layer_add") => {
+                    self.create_touch_control_layer();
+                    return;
+                }
+                Some("hud.layer_next") => {
+                    self.next_touch_control_layer();
+                    return;
+                }
+                Some("hud.layer_toggle") => {
+                    if self.screens.touch.saved.toggle_active_layer_visibility() {
+                        Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                    }
+                    return;
+                }
+                Some("hud.layer_assign") => {
+                    self.assign_selected_touch_control_to_layer();
+                    return;
+                }
+                Some("hud.layer_delete") => {
+                    if self.screens.touch.saved.delete_active_layer() {
+                        Self::invalidate_touch_layout_editor(&mut self.screens.touch);
+                    }
+                    return;
+                }
                 _ => {}
             }
         }
@@ -406,6 +430,53 @@ impl UiPresentationRuntime {
         state.base = None;
         state.base_viewport = None;
         state.editor_viewport = None;
+    }
+
+    fn create_touch_control_layer(&mut self) {
+        let state = &mut self.screens.touch;
+        let mut serial = 1;
+        let name = loop {
+            let candidate = format!("Layer {serial}");
+            if !state.saved.layers().contains_key(&candidate) {
+                break candidate;
+            }
+            serial += 1;
+        };
+        if state.saved.create_layer(&name) {
+            Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    fn next_touch_control_layer(&mut self) {
+        let state = &mut self.screens.touch;
+        let names: Vec<_> = state.saved.layers().keys().cloned().collect();
+        if names.is_empty() {
+            self.create_touch_control_layer();
+            return;
+        }
+        let next = state
+            .saved
+            .active_layer()
+            .and_then(|active| names.iter().position(|name| name == active))
+            .map_or(0, |index| (index + 1) % names.len());
+        if state.saved.select_layer(&names[next]) {
+            Self::invalidate_touch_layout_editor(state);
+        }
+    }
+
+    fn assign_selected_touch_control_to_layer(&mut self) {
+        let state = &mut self.screens.touch;
+        let Some(id) = state
+            .editor
+            .as_ref()
+            .and_then(mod_ui::HudEditor::selected_card_id)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        if state.saved.assign_to_active_layer(&id) {
+            Self::invalidate_touch_layout_editor(state);
+        }
     }
 
     /// Adds a default text widget to the live draft; it is committed only when Save is pressed.

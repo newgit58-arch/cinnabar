@@ -107,14 +107,20 @@ pub fn text_box_placement_name(id: &str) -> String {
 
 /// Validates a saved layout profile name.
 fn valid_profile_name(name: &str) -> bool {
-    !name.is_empty() && name.len() <= 32
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '_' | '-'))
+    !name.is_empty()
+        && name.len() <= 32
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '_' | '-'))
 }
 
 /// Validates a persisted text widget.
 fn valid_text_box(id: &str, widget: &TouchTextBox) -> bool {
-    valid_text_box_id(id) && !widget.label.trim().is_empty() && widget.label.len() <= 96
-        && (8..=512).contains(&widget.width) && (8..=256).contains(&widget.height)
+    valid_text_box_id(id)
+        && !widget.label.trim().is_empty()
+        && widget.label.len() <= 96
+        && (8..=512).contains(&widget.width)
+        && (8..=256).contains(&widget.height)
         && (6..=48).contains(&widget.font_size)
 }
 
@@ -177,6 +183,10 @@ struct TouchLayoutProfile {
     placements: BTreeMap<String, Placement>,
     #[serde(default)]
     text_boxes: BTreeMap<String, TouchTextBox>,
+    #[serde(default)]
+    layers: BTreeMap<String, bool>,
+    #[serde(default)]
+    assignments: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -189,6 +199,12 @@ pub struct TouchLayout {
     profiles: BTreeMap<String, TouchLayoutProfile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     active_profile: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    layers: BTreeMap<String, bool>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    assignments: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    active_layer: Option<String>,
 }
 
 /// One control's fixed-point position and, when resized, its fixed-point scale.
@@ -262,13 +278,18 @@ impl TouchLayout {
     pub fn set_scaled(&mut self, name: &str, position: [f32; 2], scale: f32) {
         let scale = (scale * SCALE_UNITS).round();
         let scale = (scale != SCALE_UNITS).then_some(scale as u16);
-        if position.into_iter().all(|v| v.is_finite() && (0.0..=1.0).contains(&v))
+        if position
+            .into_iter()
+            .all(|v| v.is_finite() && (0.0..=1.0).contains(&v))
             && scale.is_none_or(valid_scale)
         {
-            self.placements.insert(name.to_owned(), Placement {
-                position: position.map(|v| (v * UNITS).round() as u16),
-                scale,
-            });
+            self.placements.insert(
+                name.to_owned(),
+                Placement {
+                    position: position.map(|v| (v * UNITS).round() as u16),
+                    scale,
+                },
+            );
             self.sync_active_profile();
         }
     }
@@ -303,10 +324,15 @@ impl TouchLayout {
             return false;
         }
         self.sync_active_profile();
-        self.profiles.insert(name.to_owned(), TouchLayoutProfile {
-            placements: self.placements.clone(),
-            text_boxes: self.text_boxes.clone(),
-        });
+        self.profiles.insert(
+            name.to_owned(),
+            TouchLayoutProfile {
+                placements: self.placements.clone(),
+                text_boxes: self.text_boxes.clone(),
+                layers: self.layers.clone(),
+                assignments: self.assignments.clone(),
+            },
+        );
         self.active_profile = Some(name.to_owned());
         true
     }
@@ -322,6 +348,9 @@ impl TouchLayout {
         };
         self.placements = target.placements;
         self.text_boxes = target.text_boxes;
+        self.layers = target.layers;
+        self.assignments = target.assignments;
+        self.active_layer = None;
         self.active_profile = Some(name.to_owned());
         true
     }
@@ -355,12 +384,93 @@ impl TouchLayout {
         true
     }
 
+    /// Saved control layers and their visibility flags.
+    pub fn layers(&self) -> &BTreeMap<String, bool> {
+        &self.layers
+    }
+
+    /// Layer selected for editor assignment and visibility operations.
+    pub fn active_layer(&self) -> Option<&str> {
+        self.active_layer.as_deref()
+    }
+
+    /// Creates a visible layer and selects it.
+    pub fn create_layer(&mut self, name: &str) -> bool {
+        let name = name.trim();
+        if !valid_profile_name(name) || self.layers.contains_key(name) || self.layers.len() >= 16 {
+            return false;
+        }
+        self.layers.insert(name.to_owned(), true);
+        self.active_layer = Some(name.to_owned());
+        self.sync_active_profile();
+        true
+    }
+
+    /// Selects an existing layer.
+    pub fn select_layer(&mut self, name: &str) -> bool {
+        if !self.layers.contains_key(name) || self.active_layer() == Some(name) {
+            return false;
+        }
+        self.active_layer = Some(name.to_owned());
+        true
+    }
+
+    /// Toggles visibility of the active layer.
+    pub fn toggle_active_layer_visibility(&mut self) -> bool {
+        let Some(active) = self.active_layer.clone() else {
+            return false;
+        };
+        let Some(visible) = self.layers.get_mut(&active) else {
+            return false;
+        };
+        *visible = !*visible;
+        self.sync_active_profile();
+        true
+    }
+
+    /// Assigns a placement identity to the active layer.
+    pub fn assign_to_active_layer(&mut self, control: &str) -> bool {
+        if control.is_empty() || control.len() > 96 {
+            return false;
+        }
+        let Some(active) = self.active_layer.clone() else {
+            return false;
+        };
+        if !self.layers.contains_key(&active) || self.assignments.get(control) == Some(&active) {
+            return false;
+        }
+        self.assignments.insert(control.to_owned(), active);
+        self.sync_active_profile();
+        true
+    }
+
+    /// Deletes the active layer and returns its controls to the always-visible base layer.
+    pub fn delete_active_layer(&mut self) -> bool {
+        let Some(active) = self.active_layer.take() else {
+            return false;
+        };
+        if self.layers.remove(&active).is_none() {
+            return false;
+        }
+        self.assignments.retain(|_, layer| layer != &active);
+        self.sync_active_profile();
+        true
+    }
+
+    /// Layer assigned to a control placement identity.
+    pub fn assigned_layer(&self, control: &str) -> Option<&str> {
+        self.assignments.get(control).map(String::as_str)
+    }
+
     fn sync_active_profile(&mut self) {
         if let Some(active) = self.active_profile.clone() {
-            self.profiles.insert(active, TouchLayoutProfile {
-                placements: self.placements.clone(),
-                text_boxes: self.text_boxes.clone(),
-            });
+            self.profiles.insert(
+                active,
+                TouchLayoutProfile {
+                    placements: self.placements.clone(),
+                    text_boxes: self.text_boxes.clone(),
+                },
+            );
         }
     }
 
@@ -388,7 +498,9 @@ impl TouchLayout {
     pub fn remove_text_box(&mut self, id: &str) -> bool {
         let removed = self.text_boxes.remove(id).is_some();
         self.placements.remove(&text_box_placement_name(id));
-        if removed { self.sync_active_profile(); }
+        if removed {
+            self.sync_active_profile();
+        }
         removed
     }
     /// Removes obsolete control identities and malformed fixed-point coordinates, and resets
@@ -404,10 +516,43 @@ impl TouchLayout {
             serde_json::from_slice(assets::TOUCH_LAYOUT).expect("built-in touch layout parses");
         let mut names = std::collections::BTreeSet::new();
         control_names(&document, &mut names);
-        self.text_boxes.retain(|id, widget| valid_text_box(id, widget));
-        self.profiles.retain(|name, profile| valid_profile_name(name)
-            && profile.text_boxes.iter().all(|(id, widget)| valid_text_box(id, widget)));
-        if self.active_profile.as_ref().is_some_and(|name| !self.profiles.contains_key(name)) {
+        self.text_boxes
+            .retain(|id, widget| valid_text_box(id, widget));
+        self.profiles.retain(|name, profile| {
+            valid_profile_name(name)
+                && profile
+                    .text_boxes
+                    .iter()
+                    .all(|(id, widget)| valid_text_box(id, widget))
+                && profile.layers.len() <= 16
+                && profile.layers.keys().all(|layer| valid_profile_name(layer))
+                && profile.assignments.iter().all(|(control, layer)| {
+                    !control.is_empty()
+                        && control.len() <= 96
+                        && profile.layers.contains_key(layer)
+                })
+        });
+        self.layers.retain(|name, _| valid_profile_name(name));
+        if self.layers.len() > 16 {
+            let keep: std::collections::BTreeSet<_> =
+                self.layers.keys().take(16).cloned().collect();
+            self.layers.retain(|name, _| keep.contains(name));
+        }
+        self.assignments.retain(|control, layer| {
+            !control.is_empty() && control.len() <= 96 && self.layers.contains_key(layer)
+        });
+        if self
+            .active_layer
+            .as_ref()
+            .is_some_and(|name| !self.layers.contains_key(name))
+        {
+            self.active_layer = None;
+        }
+        if self
+            .active_profile
+            .as_ref()
+            .is_some_and(|name| !self.profiles.contains_key(name))
+        {
             self.active_profile = None;
         }
         let text_box_ids: std::collections::BTreeSet<_> =
@@ -605,7 +750,8 @@ mod tests {
         assert!(layout.switch_profile("Combat"));
         assert_eq!(layout.position("jump"), Some([0.4, 0.5]));
         assert!(layout.rename_active_profile("PvP"));
-        let decoded = serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
+        let decoded =
+            serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
         assert_eq!(decoded.active_profile(), Some("PvP"));
         assert_eq!(decoded.profile_names(), vec!["Builder", "PvP"]);
         assert!(layout.delete_active_profile());
@@ -621,6 +767,25 @@ mod tests {
         assert!(layout.create_profile("Default"));
         assert!(!layout.create_profile("Default"));
         assert!(!layout.rename_active_profile("../bad"));
+    }
+
+    #[test]
+    fn layers_assign_controls_toggle_visibility_and_survive_profile_switches() {
+        let mut layout = TouchLayout::default();
+        assert!(layout.create_layer("Vehicle"));
+        assert!(layout.assign_to_active_layer("jump"));
+        assert_eq!(layout.assigned_layer("jump"), Some("Vehicle"));
+        assert!(layout.create_profile("Driving"));
+        assert!(layout.toggle_active_layer_visibility());
+        assert_eq!(layout.layers()["Vehicle"], false);
+        assert!(layout.create_layer("Combat"));
+        assert!(layout.assign_to_active_layer("attack"));
+        assert!(layout.switch_profile("Driving"));
+        assert_eq!(layout.assigned_layer("jump"), Some("Vehicle"));
+        assert_eq!(layout.layers()["Vehicle"], false);
+        assert_eq!(layout.assigned_layer("attack"), None);
+        assert!(layout.delete_active_layer());
+        assert_eq!(layout.assigned_layer("jump"), None);
     }
 
     #[test]

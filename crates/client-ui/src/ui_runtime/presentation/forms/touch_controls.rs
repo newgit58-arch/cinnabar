@@ -240,6 +240,7 @@ impl UiPresentationRuntime {
                         &state.mod_buttons,
                         &state.custom_buttons,
                         state.saved.text_boxes(),
+                        &state.saved.assignments(),
                     )
                     .expect("built-in touch layout parses"),
                 );
@@ -268,6 +269,12 @@ impl UiPresentationRuntime {
             set_dpad_bindings(&mut data, &state.contacts);
         }
         data.set_global("#touch_editor_open", Scalar::Bool(state.editor.is_some()));
+        for (layer, visible) in state.saved.layers() {
+            data.set_global(
+                touch_layer_binding(layer),
+                Scalar::Bool(state.editor.is_some() || *visible),
+            );
+        }
         data.set_global(
             "#touch_utilities_open",
             Scalar::Bool(state.utilities_open && state.editor.is_none()),
@@ -480,6 +487,84 @@ fn dpad_region(
 }
 
 /// The authored layout plus presented mod buttons, all placeable, and the editor captions.
+/// Stable JSON-UI global for one authored control layer.
+fn touch_layer_binding(layer: &str) -> String {
+    let key: String = layer
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    format!("#touch_layer_{key}_visible")
+}
+
+/// Adds visibility bindings to controls assigned to a named layer.
+fn apply_touch_layer_visibility(
+    layout: &mut serde_json::Value,
+    mods: &[ui::mod_touch::TouchButton],
+    custom: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
+    assignments: &std::collections::BTreeMap<String, String>,
+) {
+    fn visit(
+        value: &mut serde_json::Value,
+        mods: &[ui::mod_touch::TouchButton],
+        custom: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
+        assignments: &std::collections::BTreeMap<String, String>,
+    ) {
+        match value {
+            serde_json::Value::Object(object) => {
+                let action = object
+                    .get("$control")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned);
+                if let Some(action) = action
+                    && let Some(name) = action.strip_prefix("cinnabar.touch.")
+                {
+                    let placement = text_box_id(Some(&action))
+                        .map(launcher::menu::settings_options::touch_layout::text_box_placement_name)
+                        .or_else(|| mod_buttons::placement_name(mods, name))
+                        .or_else(|| {
+                            custom_buttons::slot(name).map(
+                                launcher::menu::settings_options::touch_layout::custom_placement_name,
+                            )
+                        })
+                        .unwrap_or_else(|| name.to_owned());
+                    if let Some(layer) = assignments.get(&placement) {
+                        object.insert("visible".into(), serde_json::json!(false));
+                        let binding = serde_json::json!({
+                            "binding_name": touch_layer_binding(layer),
+                            "binding_name_override": "#visible"
+                        });
+                        match object
+                            .get_mut("bindings")
+                            .and_then(serde_json::Value::as_array_mut)
+                        {
+                            Some(bindings) => bindings.push(binding),
+                            None => {
+                                object.insert("bindings".into(), serde_json::json!([binding]));
+                            }
+                        }
+                    }
+                }
+                for child in object.values_mut() {
+                    visit(child, mods, custom, assignments);
+                }
+            }
+            serde_json::Value::Array(items) => {
+                for child in items {
+                    visit(child, mods, custom, assignments);
+                }
+            }
+            _ => {}
+        }
+    }
+    visit(layout, mods, custom, assignments);
+}
+
 fn layout_catalog(
     mod_buttons: &[ui::mod_touch::TouchButton],
     custom_buttons: &[launcher::menu::settings_options::touch_layout::CustomTouchButton],
@@ -487,6 +572,7 @@ fn layout_catalog(
         String,
         launcher::menu::settings_options::touch_layout::TouchTextBox,
     >,
+    assignments: &std::collections::BTreeMap<String, String>,
 ) -> Result<Catalog, json_ui::LoadError> {
     let mut layout: serde_json::Value =
         serde_json::from_slice(LAYOUT).expect("built-in touch layout parses");
@@ -535,6 +621,7 @@ fn layout_catalog(
             }
         }));
     }
+    apply_touch_layer_visibility(&mut layout, mod_buttons, custom_buttons, assignments);
     editor::enable_placement(&mut layout);
     let controls = layout["screen"]["controls"]
         .as_array_mut()
