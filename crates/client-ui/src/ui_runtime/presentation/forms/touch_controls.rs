@@ -150,10 +150,7 @@ impl UiPresentationRuntime {
             })
             .or_else(|| {
                 touch::mod_button_slot(hit_id).and_then(|slot| {
-                    mod_buttons::placement_name(
-                        &state.mod_buttons,
-                        &mod_buttons::layout_name(slot),
-                    )
+                    mod_buttons::placement_name(&state.mod_buttons, &mod_buttons::layout_name(slot))
                 })
             });
         placement.map_or_else(Vec::new, |name| state.saved.button_events(&name).to_vec())

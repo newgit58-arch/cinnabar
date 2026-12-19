@@ -993,7 +993,10 @@ mod tests {
         );
         let decoded =
             serde_json::from_slice::<TouchLayout>(&serde_json::to_vec(&layout).unwrap()).unwrap();
-        assert_eq!(decoded.button_events("custom_0"), layout.button_events("custom_0"));
+        assert_eq!(
+            decoded.button_events("custom_0"),
+            layout.button_events("custom_0")
+        );
         assert!(layout.remove_last_button_event("custom_0"));
         assert_eq!(layout.button_events("custom_0").len(), 1);
     }

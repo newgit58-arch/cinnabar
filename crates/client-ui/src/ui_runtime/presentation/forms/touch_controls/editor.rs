@@ -377,7 +377,9 @@ impl UiPresentationRuntime {
                 }
                 Some("hud.event_delete") => {
                     let state = &mut self.screens.touch;
-                    let Some(id) = state.editor.as_ref()
+                    let Some(id) = state
+                        .editor
+                        .as_ref()
                         .and_then(mod_ui::HudEditor::selected_card_id)
                         .map(str::to_owned)
                     else {
