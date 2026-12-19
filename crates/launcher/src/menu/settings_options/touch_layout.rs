@@ -1506,9 +1506,11 @@ mod tests {
         assert_eq!(decoded.button_style("custom_12"), style);
         assert!(!layout.set_button_style(
             "custom_12",
-            TouchButtonStyle { font_size: 33, ..style }
+            TouchButtonStyle {
+                font_size: 33,
+                ..style
+            }
         ));
         assert!(!layout.set_button_style("", style));
     }
-
 }
