@@ -336,7 +336,10 @@ fn ordered_mouse_buttons_remain_live_while_touch_mode_is_selected() {
     let input = router.finalize().unwrap();
     assert_eq!(input.input_mode, InputMode::Touch);
     assert_eq!(
-        edges(&input).into_iter().filter(|(action, _)| *action == Action::Attack).collect::<Vec<_>>(),
+        edges(&input)
+            .into_iter()
+            .filter(|(action, _)| *action == Action::Attack)
+            .collect::<Vec<_>>(),
         [(Action::Attack, true), (Action::Attack, false)]
     );
 }
