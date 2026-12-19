@@ -1032,12 +1032,13 @@ mod tests {
             .unwrap();
         assert_eq!(controls[0]["frame"]["texture"], "textures/ui/White");
         assert_eq!(controls[0]["frame"]["alpha"], 0.75);
-        assert_eq!(controls[1]["knob"]["size"], serde_json::json!(["65%", "65%"]));
+        assert_eq!(
+            controls[1]["knob"]["size"],
+            serde_json::json!(["65%", "65%"])
+        );
         assert_eq!(
             controls[1]["knob"]["controls"][0]["art"]["texture"],
             "textures/ui/joystick_knob"
         );
     }
-
-
 }
