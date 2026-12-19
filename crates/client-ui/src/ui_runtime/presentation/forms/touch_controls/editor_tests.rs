@@ -559,3 +559,64 @@ fn touch_editor_opens_and_resizes_with_tall_desktop_geometry() {
         }
     }
 }
+
+/// Player-created buttons are painted, editable, persisted and resolve to their reserved hit id.
+#[test]
+fn custom_touch_buttons_are_editable_and_persist_their_placement() {
+    let Some(mut presentation) = pack_harness::engine_presentation() else {
+        return;
+    };
+    let runtime = pack_harness::menu_runtime();
+    let mut settings = SettingsOptions::default();
+    assert!(settings.set(
+        launcher::menu::settings_options::SettingId::TouchButton1Action.index(),
+        2,
+    ));
+    let mut view = MenuView::new(true, "Player".into());
+    view.screen = MenuScreen::Settings;
+    view.touch_available = true;
+    view.touch_editor_open = true;
+    view.settings_options = Arc::new(settings.clone());
+    presentation.set_menu_view(Some(view.clone()));
+    presentation.set_touch_control_mode(TouchControlMode::Crosshair);
+    paint(&mut presentation, &runtime, [1280, 720]);
+
+    let original = presentation.touch_editor_bounds("custom_0").unwrap();
+    drag(&mut presentation, "custom_0", [-120., -70.], true);
+    paint(&mut presentation, &runtime, [1280, 720]);
+    let moved = presentation.touch_editor_bounds("custom_0").unwrap();
+    assert!(moved[0] < original[0] - 80.);
+
+    presentation.touch_editor_key("Enter", Default::default());
+    let layout = presentation.take_touch_editor_result().unwrap().unwrap();
+    assert!(layout.position("custom_0").is_some());
+
+    settings.set_touch_layout(layout.clone());
+    let decoded = SettingsOptions::decode(&serde_json::to_vec(&settings).unwrap()).unwrap();
+    assert_eq!(decoded.touch_layout().position("custom_0"), layout.position("custom_0"));
+
+    presentation.set_menu_view(None);
+    presentation.enable_touch_controls(true);
+    presentation.screens.touch.saved = decoded.touch_layout().clone();
+    presentation.screens.touch.custom_buttons = decoded.custom_touch_buttons();
+    paint_overlay(&mut presentation, &runtime, [1280, 720]);
+    let hit = presentation
+        .screens
+        .touch
+        .frame
+        .as_ref()
+        .unwrap()
+        .hits
+        .iter()
+        .find(|hit| hit.pressed.as_deref() == Some("cinnabar.touch.custom_0"))
+        .unwrap();
+    let frame = presentation.screens.touch.frame.as_ref().unwrap();
+    let at = [
+        (frame.origin[0] + (hit.rect.x + hit.rect.w / 2.) as f32 * frame.scale) / 1280.,
+        (frame.origin[1] + (hit.rect.y + hit.rect.h / 2.) as f32 * frame.scale) / 720.,
+    ];
+    assert_eq!(
+        presentation.gameplay_touch_region(at, [1280., 720.]).unwrap().hit_id,
+        semantic_input::touch::custom_button(0).unwrap()
+    );
+}
