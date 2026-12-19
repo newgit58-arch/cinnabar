@@ -302,6 +302,8 @@ pub struct TouchLayout {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     layers: BTreeMap<String, bool>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    layer_modes: BTreeMap<String, TouchLayerMode>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     assignments: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     active_layer: Option<String>,
@@ -436,6 +438,7 @@ impl TouchLayout {
                 placements: self.placements.clone(),
                 text_boxes: self.text_boxes.clone(),
                 layers: self.layers.clone(),
+                layer_modes: self.layer_modes.clone(),
                 assignments: self.assignments.clone(),
                 active_layer: self.active_layer.clone(),
                 joystick_deadzone: self.joystick_deadzone,
@@ -1359,10 +1362,13 @@ mod tests {
         assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Touch);
         assert!(layout.layer_visible_in_mode("Touch HUD", TouchControlMode::Touch));
         assert!(!layout.layer_visible_in_mode("Touch HUD", TouchControlMode::Classic));
-        assert!(layout.create_profile("Classic"));
+        assert!(layout.create_profile("Touch"));
         assert!(layout.cycle_active_layer_mode());
         assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Classic);
-        assert!(layout.switch_profile("Classic"));
+        assert!(layout.create_profile("Classic"));
+        assert!(layout.cycle_active_layer_mode());
+        assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Crosshair);
+        assert!(layout.switch_profile("Touch"));
         assert_eq!(layout.layer_mode("Touch HUD"), TouchLayerMode::Touch);
     }
 
