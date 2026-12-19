@@ -425,8 +425,10 @@ pub(crate) fn drive_gameplay_touch_targets(
                 touches.clear_just_pressed(id);
             }
             state.clear();
+            key_event_contacts.clear();
             world_touches.forget();
             presentation.set_touch_contacts(Vec::new());
+            targets.release_all();
             return;
         }
     };
