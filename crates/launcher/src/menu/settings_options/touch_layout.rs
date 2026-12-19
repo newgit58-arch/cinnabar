@@ -872,10 +872,15 @@ impl TouchLayout {
         {
             return false;
         }
-        if self.button_labels.get(control).is_some_and(|saved| saved == label) {
+        if self
+            .button_labels
+            .get(control)
+            .is_some_and(|saved| saved == label)
+        {
             return false;
         }
-        self.button_labels.insert(control.to_owned(), label.to_owned());
+        self.button_labels
+            .insert(control.to_owned(), label.to_owned());
         self.sync_active_profile();
         true
     }

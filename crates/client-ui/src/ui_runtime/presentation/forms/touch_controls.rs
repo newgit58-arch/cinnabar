@@ -378,7 +378,8 @@ impl UiPresentationRuntime {
             data.set_global(
                 mod_buttons::label_binding(slot),
                 Scalar::Text(
-                    state.saved
+                    state
+                        .saved
                         .button_label(&ui::mod_touch::placement_name(&button.id))
                         .unwrap_or(&button.label)
                         .to_owned(),
@@ -392,7 +393,8 @@ impl UiPresentationRuntime {
             data.set_global(
                 custom_buttons::label_binding(button.slot),
                 Scalar::Text(
-                    state.saved
+                    state
+                        .saved
                         .button_label(&custom_buttons::layout_name(button.slot))
                         .unwrap_or(button.label)
                         .to_owned(),

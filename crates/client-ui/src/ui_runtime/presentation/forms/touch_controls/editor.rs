@@ -432,7 +432,9 @@ impl UiPresentationRuntime {
                             .as_ref()
                             .and_then(mod_ui::HudEditor::selected_card_id)
                             .map(str::to_owned)
-                            .is_some_and(|id| state.saved.set_button_label(&id, &state.button_label_draft))
+                            .is_some_and(|id| {
+                                state.saved.set_button_label(&id, &state.button_label_draft)
+                            })
                     } else {
                         false
                     };
@@ -870,7 +872,9 @@ impl UiPresentationRuntime {
         } else if self.screens.touch.button_label_edit_mode {
             let state = &mut self.screens.touch;
             let remaining = 96_usize.saturating_sub(state.button_label_draft.chars().count());
-            state.button_label_draft.extend(text.chars().take(remaining));
+            state
+                .button_label_draft
+                .extend(text.chars().take(remaining));
         } else {
             self.append_selected_touch_text_box_text(text);
         }
@@ -899,9 +903,20 @@ impl UiPresentationRuntime {
         if !(id.starts_with("custom_") || ui::mod_touch::is_placement_name(&id)) {
             return;
         }
-        let fallback = if let Some(slot) = id.strip_prefix("custom_").and_then(|slot| slot.parse::<usize>().ok()) {
-            state.custom_buttons.iter().find(|button| button.slot == slot).map(|button| button.label.to_owned())
-        } else if let Some(button) = state.mod_buttons.iter().find(|button| ui::mod_touch::placement_name(&button.id) == id) {
+        let fallback = if let Some(slot) = id
+            .strip_prefix("custom_")
+            .and_then(|slot| slot.parse::<usize>().ok())
+        {
+            state
+                .custom_buttons
+                .iter()
+                .find(|button| button.slot == slot)
+                .map(|button| button.label.to_owned())
+        } else if let Some(button) = state
+            .mod_buttons
+            .iter()
+            .find(|button| ui::mod_touch::placement_name(&button.id) == id)
+        {
             Some(button.label.clone())
         } else {
             Some(builtin_label(&id).to_owned())
