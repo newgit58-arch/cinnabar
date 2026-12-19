@@ -638,7 +638,7 @@ fn touch_editor_can_change_authored_text_widget_font_and_background() {
             .touch_editor_action_bounds(action)
             .expect("text styling action is visible");
         let at = [x + width / 2.0, y + height / 2.0];
-        presentation.touch_editor_pointer(at, true, true);
+        presentation.touch_editor_pointer(at, true, false);
         presentation.touch_editor_pointer(at, false, false);
     };
     click_action(&mut presentation, "hud.text_add");
