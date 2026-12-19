@@ -509,14 +509,24 @@ impl UiPresentationRuntime {
                     return;
                 }
                 Some("hud.layer_mouse") => {
-                    if self.screens.touch.saved.toggle_active_layer_hide_when_mouse() {
+                    if self
+                        .screens
+                        .touch
+                        .saved
+                        .toggle_active_layer_hide_when_mouse()
+                    {
                         Self::invalidate_touch_layout_editor(&mut self.screens.touch);
                         self.update_selected_touch_event_label();
                     }
                     return;
                 }
                 Some("hud.layer_gamepad") => {
-                    if self.screens.touch.saved.toggle_active_layer_hide_when_gamepad() {
+                    if self
+                        .screens
+                        .touch
+                        .saved
+                        .toggle_active_layer_hide_when_gamepad()
+                    {
                         Self::invalidate_touch_layout_editor(&mut self.screens.touch);
                         self.update_selected_touch_event_label();
                     }

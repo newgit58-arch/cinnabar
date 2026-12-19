@@ -40,7 +40,9 @@ pub(crate) fn observe_mount_jump_input(
                 launcher::menu::settings_options::touch_layout::TouchLayerOperation::Gamepad
             }
             semantic_input::InputMode::KeyboardMouse
-                if connected_devices.as_deref().is_some_and(|devices| devices.mice > 0) =>
+                if connected_devices
+                    .as_deref()
+                    .is_some_and(|devices| devices.mice > 0) =>
             {
                 launcher::menu::settings_options::touch_layout::TouchLayerOperation::PhysicalMouse
             }
